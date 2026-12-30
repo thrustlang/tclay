@@ -38,8 +38,6 @@ import "../thirdparty/tclay/lib/tclay.thrust" as clay;
 torio:cc-arg=<absolute path>/libtclay.a
 ```
 
-Torio includes `libtclay.a` in the final link of the consumer. The script is idempotent and uses only `cc`, `ar`, `mkdir`, `std::env`, `std::io`, `std::process`, `std::tstring`, and `std::collections::vector`, so it works in the JIT build environment.
-
 ## Minimal example
 
 ```thrust
