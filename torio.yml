@@ -1,0 +1,44 @@
+schema: 1
+
+project:
+  name: tclay
+  version: 0.1.0
+  type: library
+
+toolchain:
+  version: 0.4.1
+
+sources:
+  directory: lib
+  lib: tclay.thrust
+
+compiler:
+  warnings: false
+  experimental: ["-mode", "unstable", "-safe"]
+
+linker:
+  compiler: auto
+  cc-args: []
+
+build:
+  script: build.thrust
+  enabled: true
+  auto-link: true
+  compilation-method: jit
+  search-paths: []
+  libraries: []
+  arguments: []
+  environment: {}
+  rerun-if-changed: []
+
+profiles:
+  dev:
+    optimization: O0
+    debug: true
+    compiler-args: ["--sanitizer", "address"]
+    cc-args: []
+  release:
+    optimization: O3
+    debug: false
+    compiler-args: []
+    cc-args: []

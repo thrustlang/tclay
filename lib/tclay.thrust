@@ -1,0 +1,1522 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2026 Stevens Benavides
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+directive "--disable-warnings=W0013";
+directive "--disable-warnings=W0015";
+directive "--disable-warnings=W0016";
+directive "--disable-warnings=W0017";
+directive "--disable-warnings=W0020";
+directive "--disable-warnings=W0021";
+directive "--disable-warnings=W0024";
+directive "--disable-warnings=W0028";
+directive "--disable-warnings=W0030";
+directive "--disable-warnings=W0037";
+directive "--disable-warnings=W0039";
+directive "--disable-warnings=W0041";
+
+import std::cstring;
+
+// ---------------------------------------------------------------------------
+// Public enums (Clay's integer enums are exposed as typed constant groups).
+// ---------------------------------------------------------------------------
+
+enum LayoutDirection @public {
+    LeftToRight: u8 = 0;
+    TopToBottom: u8 = 1;
+}
+
+enum AlignX @public {
+    Left: u8 = 0;
+    Right: u8 = 1;
+    Center: u8 = 2;
+}
+
+enum AlignY @public {
+    Top: u8 = 0;
+    Bottom: u8 = 1;
+    Center: u8 = 2;
+}
+
+enum SizingKind @public {
+    Fit: u8 = 0;
+    Grow: u8 = 1;
+    Percent: u8 = 2;
+    Fixed: u8 = 3;
+}
+
+enum TextWrap @public {
+    Words: u8 = 0;
+    Newlines: u8 = 1;
+    None: u8 = 2;
+}
+
+enum TextAlign @public {
+    Left: u8 = 0;
+    Center: u8 = 1;
+    Right: u8 = 2;
+}
+
+enum FloatingAttachPoint @public {
+    LeftTop: u8 = 0;
+    LeftCenter: u8 = 1;
+    LeftBottom: u8 = 2;
+    CenterTop: u8 = 3;
+    CenterCenter: u8 = 4;
+    CenterBottom: u8 = 5;
+    RightTop: u8 = 6;
+    RightCenter: u8 = 7;
+    RightBottom: u8 = 8;
+}
+
+enum PointerCaptureMode @public {
+    Capture: u8 = 0;
+    Passthrough: u8 = 1;
+}
+
+enum AttachTo @public {
+    None: u8 = 0;
+    Parent: u8 = 1;
+    ElementWithId: u8 = 2;
+    Root: u8 = 3;
+}
+
+enum ClipTo @public {
+    None: u8 = 0;
+    AttachedParent: u8 = 1;
+}
+
+enum RenderCommandKind @public {
+    None: u8 = 0;
+    Rectangle: u8 = 1;
+    Border: u8 = 2;
+    Text: u8 = 3;
+    Image: u8 = 4;
+    ScissorStart: u8 = 5;
+    ScissorEnd: u8 = 6;
+    OverlayColorStart: u8 = 7;
+    OverlayColorEnd: u8 = 8;
+    Custom: u8 = 9;
+}
+
+enum PointerState @public {
+    PressedThisFrame: u8 = 0;
+    Pressed: u8 = 1;
+    ReleasedThisFrame: u8 = 2;
+    Released: u8 = 3;
+}
+
+enum ErrorKind @public {
+    TextMeasurementFunctionNotProvided: u8 = 0;
+    ArenaCapacityExceeded: u8 = 1;
+    ElementsCapacityExceeded: u8 = 2;
+    TextMeasurementCapacityExceeded: u8 = 3;
+    DuplicateId: u8 = 4;
+    FloatingContainerParentNotFound: u8 = 5;
+    PercentageOver1: u8 = 6;
+    InternalError: u8 = 7;
+    UnbalancedOpenClose: u8 = 8;
+    HashMapCapacityExceeded: u8 = 9;
+}
+
+enum TransitionState @public {
+    Idle: u32 = 0;
+    Entering: u32 = 1;
+    Transitioning: u32 = 2;
+    Exiting: u32 = 3;
+}
+
+enum TransitionProperty @public {
+    None: u32 = 0;
+    X: u32 = 1;
+    Y: u32 = 2;
+    Position: u32 = 3;
+    Width: u32 = 4;
+    Height: u32 = 8;
+    Dimensions: u32 = 12;
+    BoundingBox: u32 = 15;
+    BackgroundColor: u32 = 16;
+    OverlayColor: u32 = 32;
+    CornerRadius: u32 = 64;
+    BorderColor: u32 = 128;
+    BorderWidth: u32 = 256;
+    Border: u32 = 384;
+}
+
+enum TransitionEnterTrigger @public {
+    SkipOnFirstParentFrame: u8 = 0;
+    TriggerOnFirstParentFrame: u8 = 1;
+}
+
+enum TransitionExitTrigger @public {
+    SkipWhenParentExits: u8 = 0;
+    TriggerWhenParentExits: u8 = 1;
+}
+
+enum TransitionInteractionHandling @public {
+    DisableInteractionsWhileTransitioningPosition: u8 = 0;
+    AllowInteractionsWhileTransitioningPosition: u8 = 1;
+}
+
+enum ExitTransitionSiblingOrdering @public {
+    UnderneathSiblings: u8 = 0;
+    NaturalOrder: u8 = 1;
+    AboveSiblings: u8 = 2;
+}
+
+// ---------------------------------------------------------------------------
+// Public data types. Every struct is @unsafe so ARC ignores it completely.
+// ---------------------------------------------------------------------------
+
+struct String @public @unsafe {
+    isStaticallyAllocated: bool,
+    length: s32,
+    chars: const ptr[char]
+}
+
+struct StringSlice @public @unsafe {
+    length: s32,
+    chars: const ptr[char],
+    baseChars: const ptr[char]
+}
+
+struct Context @public @unsafe {
+    handle: ptr
+}
+
+struct Arena @public @unsafe {
+    nextAllocation: usize,
+    capacity: usize,
+    memory: ptr[char],
+    owned: bool
+}
+
+struct Dimensions @public @unsafe {
+    width: f32,
+    height: f32
+}
+
+struct Vector2 @public @unsafe {
+    x: f32,
+    y: f32
+}
+
+struct Color @public @unsafe {
+    r: f32,
+    g: f32,
+    b: f32,
+    a: f32
+}
+
+struct BoundingBox @public @unsafe {
+    x: f32,
+    y: f32,
+    width: f32,
+    height: f32
+}
+
+struct ElementId @public @unsafe {
+    id: u32,
+    offset: u32,
+    baseId: u32,
+    stringId: String
+}
+
+struct ElementIdArray @public @unsafe {
+    capacity: s32,
+    length: s32,
+    internalArray: ptr[ElementId]
+}
+
+struct CornerRadius @public @unsafe {
+    topLeft: f32,
+    topRight: f32,
+    bottomLeft: f32,
+    bottomRight: f32
+}
+
+struct Padding @public @unsafe {
+    left: u16,
+    right: u16,
+    top: u16,
+    bottom: u16
+}
+
+struct BorderWidth @public @unsafe {
+    left: u16,
+    right: u16,
+    top: u16,
+    bottom: u16,
+    betweenChildren: u16
+}
+
+struct ChildAlignment @public @unsafe {
+    x: u8,
+    y: u8
+}
+
+struct SizingAxis @public @unsafe {
+    min: f32,
+    max: f32,
+    percent: f32,
+    kind: u8
+}
+
+struct Sizing @public @unsafe {
+    width: SizingAxis,
+    height: SizingAxis
+}
+
+struct Layout @public @unsafe {
+    sizing: Sizing,
+    padding: Padding,
+    childGap: u16,
+    childAlignment: ChildAlignment,
+    layoutDirection: u8
+}
+
+struct TextConfig @public @unsafe {
+    userData: ptr,
+    textColor: Color,
+    fontId: u16,
+    fontSize: u16,
+    letterSpacing: u16,
+    lineHeight: u16,
+    wrapMode: u8,
+    textAlignment: u8
+}
+
+struct AspectRatioConfig @public @unsafe {
+    aspectRatio: f32
+}
+
+struct ImageConfig @public @unsafe {
+    imageData: ptr
+}
+
+struct CustomConfig @public @unsafe {
+    customData: ptr
+}
+
+struct FloatingAttachPoints @public @unsafe {
+    element: u8,
+    parent: u8
+}
+
+struct Floating @public @unsafe {
+    offset: Vector2,
+    expand: Dimensions,
+    parentId: u32,
+    zIndex: s16,
+    attachPoints: FloatingAttachPoints,
+    pointerCaptureMode: u8,
+    attachTo: u8,
+    clipTo: u8
+}
+
+struct Clip @public @unsafe {
+    horizontal: bool,
+    vertical: bool,
+    childOffset: Vector2
+}
+
+struct Border @public @unsafe {
+    color: Color,
+    width: BorderWidth
+}
+
+struct TransitionEnter @public @unsafe {
+    setInitialState: ptr,
+    trigger: u8
+}
+
+struct TransitionExit @public @unsafe {
+    setFinalState: ptr,
+    trigger: u8,
+    siblingOrdering: u8
+}
+
+struct TransitionConfig @public @unsafe {
+    handler: ptr,
+    duration: f32,
+    properties: u32,
+    interactionHandling: u8,
+    enter: TransitionEnter,
+    exit: TransitionExit
+}
+
+struct ElementConfig @public @unsafe {
+    layout: Layout,
+    backgroundColor: Color,
+    overlayColor: Color,
+    cornerRadius: CornerRadius,
+    aspectRatio: AspectRatioConfig,
+    image: ImageConfig,
+    floating: Floating,
+    custom: CustomConfig,
+    clip: Clip,
+    border: Border,
+    transition: TransitionConfig,
+    userData: ptr
+}
+
+struct TransitionData @public @unsafe {
+    boundingBox: BoundingBox,
+    backgroundColor: Color,
+    overlayColor: Color,
+    borderColor: Color,
+    borderWidth: BorderWidth
+}
+
+struct TransitionCallbackArguments @public @unsafe {
+    transitionState: u32,
+    initial: TransitionData,
+    current: ptr[TransitionData],
+    target: TransitionData,
+    elapsedTime: f32,
+    duration: f32,
+    properties: u32
+}
+
+struct TextRenderData @public @unsafe {
+    stringContents: StringSlice,
+    textColor: Color,
+    fontId: u16,
+    fontSize: u16,
+    letterSpacing: u16,
+    lineHeight: u16
+}
+
+struct RectangleRenderData @public @unsafe {
+    backgroundColor: Color,
+    cornerRadius: CornerRadius
+}
+
+struct ImageRenderData @public @unsafe {
+    backgroundColor: Color,
+    cornerRadius: CornerRadius,
+    imageData: ptr
+}
+
+struct CustomRenderData @public @unsafe {
+    backgroundColor: Color,
+    cornerRadius: CornerRadius,
+    customData: ptr
+}
+
+struct ClipRenderData @public @unsafe {
+    horizontal: bool,
+    vertical: bool
+}
+
+struct OverlayColorRenderData @public @unsafe {
+    color: Color
+}
+
+struct BorderRenderData @public @unsafe {
+    color: Color,
+    cornerRadius: CornerRadius,
+    width: BorderWidth
+}
+
+struct RenderCommand @public @unsafe {
+    handle: ptr
+}
+
+struct RenderCommands @public @unsafe {
+    capacity: s32,
+    length: s32,
+    internalArray: ptr[RenderCommand]
+}
+
+struct ScrollContainerData @public @unsafe {
+    scrollPosition: ptr[Vector2],
+    scrollContainerDimensions: Dimensions,
+    contentDimensions: Dimensions,
+    config: Clip,
+    found: bool
+}
+
+struct ElementData @public @unsafe {
+    boundingBox: BoundingBox,
+    found: bool
+}
+
+struct PointerData @public @unsafe {
+    position: Vector2,
+    state: u8
+}
+
+struct ErrorData @public @unsafe {
+    errorType: u8,
+    errorText: String,
+    userData: ptr
+}
+
+struct ErrorHandler @public @unsafe {
+    callback: ptr,
+    userData: ptr
+}
+
+// ---------------------------------------------------------------------------
+// Native bridge declarations (implemented in native/tclay_bridge.c).
+// ---------------------------------------------------------------------------
+
+fn tclay_min_memory_size() u32 @public @extern("tclay_min_memory_size") @convention("C");
+fn tclay_create_arena(result: ptr[Arena], capacity: usize) void @public @extern("tclay_create_arena") @convention("C");
+fn tclay_create_arena_with_memory(result: ptr[Arena], capacity: usize, memory: ptr) void @public @extern("tclay_create_arena_with_memory") @convention("C");
+fn tclay_destroy_arena(arena: ptr[Arena]) void @public @extern("tclay_destroy_arena") @convention("C");
+fn tclay_make_error_handler(result: ptr[ErrorHandler], callback: Fn[ErrorData] -> void, userData: ptr) void @public @extern("tclay_make_error_handler") @convention("C");
+fn tclay_initialize(arena: ptr[Arena], dimensions: ptr[Dimensions], handler: ptr[ErrorHandler]) ptr @public @extern("tclay_initialize") @convention("C");
+fn tclay_get_current_context() ptr @public @extern("tclay_get_current_context") @convention("C");
+fn tclay_set_current_context(context: ptr) void @public @extern("tclay_set_current_context") @convention("C");
+fn tclay_set_pointer_state(position: ptr[Vector2], pointerDown: bool) void @public @extern("tclay_set_pointer_state") @convention("C");
+fn tclay_get_pointer_state(result: ptr[PointerData]) void @public @extern("tclay_get_pointer_state") @convention("C");
+fn tclay_update_scroll_containers(enableDragScrolling: bool, scrollDelta: ptr[Vector2], deltaTime: f32) void @public @extern("tclay_update_scroll_containers") @convention("C");
+fn tclay_get_scroll_offset(result: ptr[Vector2]) void @public @extern("tclay_get_scroll_offset") @convention("C");
+fn tclay_set_layout_dimensions(dimensions: ptr[Dimensions]) void @public @extern("tclay_set_layout_dimensions") @convention("C");
+fn tclay_get_layout_dimensions(result: ptr[Dimensions]) void @public @extern("tclay_get_layout_dimensions") @convention("C");
+fn tclay_begin_layout() void @public @extern("tclay_begin_layout") @convention("C");
+fn tclay_end_layout(result: ptr[RenderCommands], deltaTime: f32) void @public @extern("tclay_end_layout") @convention("C");
+fn tclay_get_open_element_id() u32 @public @extern("tclay_get_open_element_id") @convention("C");
+fn tclay_get_element_id(result: ptr[ElementId], idString: ptr[String]) void @public @extern("tclay_get_element_id") @convention("C");
+fn tclay_get_element_id_with_index(result: ptr[ElementId], idString: ptr[String], index: u32) void @public @extern("tclay_get_element_id_with_index") @convention("C");
+fn tclay_hash_string(result: ptr[ElementId], key: ptr[String], seed: u32) void @public @extern("tclay_hash_string") @convention("C");
+fn tclay_hash_string_with_offset(result: ptr[ElementId], key: ptr[String], offset: u32, seed: u32) void @public @extern("tclay_hash_string_with_offset") @convention("C");
+fn tclay_get_element_data(result: ptr[ElementData], id: ptr[ElementId]) void @public @extern("tclay_get_element_data") @convention("C");
+fn tclay_hovered() bool @public @extern("tclay_hovered") @convention("C");
+fn tclay_on_hover(callback: Fn[ElementId, PointerData, ptr] -> void, userData: ptr) void @public @extern("tclay_on_hover") @convention("C");
+fn tclay_pointer_over(elementId: ptr[ElementId]) bool @public @extern("tclay_pointer_over") @convention("C");
+fn tclay_get_pointer_over_ids(result: ptr[ElementIdArray]) void @public @extern("tclay_get_pointer_over_ids") @convention("C");
+fn tclay_get_scroll_container_data(result: ptr[ScrollContainerData], id: ptr[ElementId]) void @public @extern("tclay_get_scroll_container_data") @convention("C");
+fn tclay_set_measure_text(callback: Fn[StringSlice, ptr[TextConfig], ptr] -> Dimensions, userData: ptr) void @public @extern("tclay_set_measure_text") @convention("C");
+fn tclay_set_query_scroll_offset(callback: Fn[u32, ptr] -> Vector2, userData: ptr) void @public @extern("tclay_set_query_scroll_offset") @convention("C");
+fn tclay_render_command_get(commands: ptr[RenderCommands], index: s32) ptr @public @extern("tclay_render_command_get") @convention("C");
+fn tclay_open_element() void @public @extern("tclay_open_element") @convention("C");
+fn tclay_open_element_with_id(elementId: ptr[ElementId]) void @public @extern("tclay_open_element_with_id") @convention("C");
+fn tclay_configure_element(config: ptr[ElementConfig]) void @public @extern("tclay_configure_element") @convention("C");
+fn tclay_close_element() void @public @extern("tclay_close_element") @convention("C");
+fn tclay_open_text_element(text: ptr[String], config: ptr[TextConfig]) void @public @extern("tclay_open_text_element") @convention("C");
+fn tclay_set_transition_handler(config: ptr[ElementConfig], handler: Fn[TransitionCallbackArguments] -> bool, duration: f32, properties: u32) void @public @extern("tclay_set_transition_handler") @convention("C");
+fn tclay_set_transition_interaction(config: ptr[ElementConfig], interactionHandling: u8) void @public @extern("tclay_set_transition_interaction") @convention("C");
+fn tclay_set_transition_enter(config: ptr[ElementConfig], setInitialState: Fn[TransitionData, u32] -> TransitionData, trigger: u8) void @public @extern("tclay_set_transition_enter") @convention("C");
+fn tclay_set_transition_exit(config: ptr[ElementConfig], setFinalState: Fn[TransitionData, u32] -> TransitionData, trigger: u8, siblingOrdering: u8) void @public @extern("tclay_set_transition_exit") @convention("C");
+fn tclay_clear_transition(config: ptr[ElementConfig]) void @public @extern("tclay_clear_transition") @convention("C");
+fn tclay_render_command_type(command: ptr) u8 @public @extern("tclay_render_command_type") @convention("C");
+fn tclay_render_command_bounding_box(command: ptr, result: ptr[BoundingBox]) void @public @extern("tclay_render_command_bounding_box") @convention("C");
+fn tclay_render_command_id(command: ptr) u32 @public @extern("tclay_render_command_id") @convention("C");
+fn tclay_render_command_z_index(command: ptr) s16 @public @extern("tclay_render_command_z_index") @convention("C");
+fn tclay_render_command_user_data(command: ptr) ptr @public @extern("tclay_render_command_user_data") @convention("C");
+fn tclay_render_command_text_data(command: ptr, result: ptr[TextRenderData]) void @public @extern("tclay_render_command_text_data") @convention("C");
+fn tclay_render_command_rectangle_data(command: ptr, result: ptr[RectangleRenderData]) void @public @extern("tclay_render_command_rectangle_data") @convention("C");
+fn tclay_render_command_image_data(command: ptr, result: ptr[ImageRenderData]) void @public @extern("tclay_render_command_image_data") @convention("C");
+fn tclay_render_command_custom_data(command: ptr, result: ptr[CustomRenderData]) void @public @extern("tclay_render_command_custom_data") @convention("C");
+fn tclay_render_command_clip_data(command: ptr, result: ptr[ClipRenderData]) void @public @extern("tclay_render_command_clip_data") @convention("C");
+fn tclay_render_command_overlay_color_data(command: ptr, result: ptr[OverlayColorRenderData]) void @public @extern("tclay_render_command_overlay_color_data") @convention("C");
+fn tclay_render_command_border_data(command: ptr, result: ptr[BorderRenderData]) void @public @extern("tclay_render_command_border_data") @convention("C");
+fn tclay_set_debug_mode_enabled(enabled: bool) void @public @extern("tclay_set_debug_mode_enabled") @convention("C");
+fn tclay_is_debug_mode_enabled() bool @public @extern("tclay_is_debug_mode_enabled") @convention("C");
+fn tclay_set_culling_enabled(enabled: bool) void @public @extern("tclay_set_culling_enabled") @convention("C");
+fn tclay_set_external_scroll_handling_enabled(enabled: bool) void @public @extern("tclay_set_external_scroll_handling_enabled") @convention("C");
+fn tclay_get_max_element_count() s32 @public @extern("tclay_get_max_element_count") @convention("C");
+fn tclay_set_max_element_count(maxElementCount: s32) void @public @extern("tclay_set_max_element_count") @convention("C");
+fn tclay_get_max_measure_text_cache_word_count() s32 @public @extern("tclay_get_max_measure_text_cache_word_count") @convention("C");
+fn tclay_set_max_measure_text_cache_word_count(maxMeasureTextCacheWordCount: s32) void @public @extern("tclay_set_max_measure_text_cache_word_count") @convention("C");
+fn tclay_reset_measure_text_cache() void @public @extern("tclay_reset_measure_text_cache") @convention("C");
+fn tclay_ease_out(arguments: ptr[TransitionCallbackArguments]) bool @public @extern("tclay_ease_out") @convention("C");
+fn tclay_get_debug_highlight_color(result: ptr[Color]) void @public @extern("tclay_get_debug_highlight_color") @convention("C");
+fn tclay_set_debug_highlight_color(color: ptr[Color]) void @public @extern("tclay_set_debug_highlight_color") @convention("C");
+fn tclay_get_debug_view_width() u32 @public @extern("tclay_get_debug_view_width") @convention("C");
+fn tclay_set_debug_view_width(width: u32) void @public @extern("tclay_set_debug_view_width") @convention("C");
+
+fn tclay_sizeof_element_config() usize @public @extern("tclay_sizeof_element_config") @convention("C");
+fn tclay_offsetof_element_config_transition() usize @public @extern("tclay_offsetof_element_config_transition") @convention("C");
+fn tclay_sizeof_layout_config() usize @public @extern("tclay_sizeof_layout_config") @convention("C");
+fn tclay_sizeof_sizing_axis() usize @public @extern("tclay_sizeof_sizing_axis") @convention("C");
+fn tclay_sizeof_floating_config() usize @public @extern("tclay_sizeof_floating_config") @convention("C");
+fn tclay_sizeof_clip_config() usize @public @extern("tclay_sizeof_clip_config") @convention("C");
+fn tclay_sizeof_border_config() usize @public @extern("tclay_sizeof_border_config") @convention("C");
+fn tclay_sizeof_transition_config() usize @public @extern("tclay_sizeof_transition_config") @convention("C");
+fn tclay_sizeof_arena() usize @public @extern("tclay_sizeof_arena") @convention("C");
+fn tclay_sizeof_error_handler() usize @public @extern("tclay_sizeof_error_handler") @convention("C");
+fn tclay_sizeof_render_commands() usize @public @extern("tclay_sizeof_render_commands") @convention("C");
+fn tclay_sizeof_text_config() usize @public @extern("tclay_sizeof_text_config") @convention("C");
+
+// ---------------------------------------------------------------------------
+// Constructors and helpers.
+// ---------------------------------------------------------------------------
+
+fn newString() String @public {
+    return new String {
+        isStaticallyAllocated: false,
+        length: 0,
+        chars: nullptr
+    };
+}
+
+fn newStringSlice() StringSlice @public {
+    return new StringSlice {
+        length: 0,
+        chars: nullptr,
+        baseChars: nullptr
+    };
+}
+
+fn newElementId() ElementId @public {
+    return new ElementId {
+        id: 0,
+        offset: 0,
+        baseId: 0,
+        stringId: newString()
+    };
+}
+
+fn newElementIdArray() ElementIdArray @public {
+    return new ElementIdArray {
+        capacity: 0,
+        length: 0,
+        internalArray: nullptr
+    };
+}
+
+fn newElementData() ElementData @public {
+    return new ElementData {
+        boundingBox: newBoundingBox(),
+        found: false
+    };
+}
+
+fn newPointerData() PointerData @public {
+    return new PointerData {
+        position: newVector2(),
+        state: PointerState=>Released
+    };
+}
+
+fn newRenderCommands() RenderCommands @public {
+    return new RenderCommands {
+        capacity: 0,
+        length: 0,
+        internalArray: nullptr
+    };
+}
+
+fn newScrollContainerData() ScrollContainerData @public {
+    return new ScrollContainerData {
+        scrollPosition: nullptr,
+        scrollContainerDimensions: newDimensions(),
+        contentDimensions: newDimensions(),
+        config: newClip(),
+        found: false
+    };
+}
+
+fn newTextRenderData() TextRenderData @public {
+    return new TextRenderData {
+        stringContents: newStringSlice(),
+        textColor: newColor(),
+        fontId: 0,
+        fontSize: 0,
+        letterSpacing: 0,
+        lineHeight: 0
+    };
+}
+
+fn newRectangleRenderData() RectangleRenderData @public {
+    return new RectangleRenderData {
+        backgroundColor: newColor(),
+        cornerRadius: newCornerRadius()
+    };
+}
+
+fn newImageRenderData() ImageRenderData @public {
+    return new ImageRenderData {
+        backgroundColor: newColor(),
+        cornerRadius: newCornerRadius(),
+        imageData: nullptr
+    };
+}
+
+fn newCustomRenderData() CustomRenderData @public {
+    return new CustomRenderData {
+        backgroundColor: newColor(),
+        cornerRadius: newCornerRadius(),
+        customData: nullptr
+    };
+}
+
+fn newClipRenderData() ClipRenderData @public {
+    return new ClipRenderData {
+        horizontal: false,
+        vertical: false
+    };
+}
+
+fn newOverlayColorRenderData() OverlayColorRenderData @public {
+    return new OverlayColorRenderData {
+        color: newColor()
+    };
+}
+
+fn newBorderRenderData() BorderRenderData @public {
+    return new BorderRenderData {
+        color: newColor(),
+        cornerRadius: newCornerRadius(),
+        width: newBorderWidth()
+    };
+}
+
+fn stringFromRange(chars: const ptr[char], length: usize, isStaticallyAllocated: bool) String @public {
+    return new String {
+        isStaticallyAllocated: isStaticallyAllocated,
+        length: length as s32,
+        chars: chars
+    };
+}
+
+fn stringFromCString(text: CString) String @public {
+    var chars: const ptr[char] = text as ptr[char];
+    return new String {
+        isStaticallyAllocated: false,
+        length: cstring::length(text) as s32,
+        chars: chars
+    };
+}
+
+fn staticString(text: CString) String @public {
+    var chars: const ptr[char] = text as ptr[char];
+    return new String {
+        isStaticallyAllocated: true,
+        length: cstring::length(text) as s32,
+        chars: chars
+    };
+}
+
+fn newVector2() Vector2 @public {
+    return new Vector2 {
+        x: 0.0,
+        y: 0.0
+    };
+}
+
+fn vector2(x: f32, y: f32) Vector2 @public {
+    return new Vector2 {
+        x: x,
+        y: y
+    };
+}
+
+fn newDimensions() Dimensions @public {
+    return new Dimensions {
+        width: 0.0,
+        height: 0.0
+    };
+}
+
+fn dimensions(width: f32, height: f32) Dimensions @public {
+    return new Dimensions {
+        width: width,
+        height: height
+    };
+}
+
+fn newColor() Color @public {
+    return new Color {
+        r: 0.0,
+        g: 0.0,
+        b: 0.0,
+        a: 0.0
+    };
+}
+
+fn color(r: f32, g: f32, b: f32, a: f32) Color @public {
+    return new Color {
+        r: r,
+        g: g,
+        b: b,
+        a: a
+    };
+}
+
+fn rgb(r: f32, g: f32, b: f32) Color @public {
+    return color(r, g, b, 255.0);
+}
+
+fn newBoundingBox() BoundingBox @public {
+    return new BoundingBox {
+        x: 0.0,
+        y: 0.0,
+        width: 0.0,
+        height: 0.0
+    };
+}
+
+fn boundingBox(x: f32, y: f32, width: f32, height: f32) BoundingBox @public {
+    return new BoundingBox {
+        x: x,
+        y: y,
+        width: width,
+        height: height
+    };
+}
+
+fn newCornerRadius() CornerRadius @public {
+    return new CornerRadius {
+        topLeft: 0.0,
+        topRight: 0.0,
+        bottomLeft: 0.0,
+        bottomRight: 0.0
+    };
+}
+
+fn cornerRadius(radius: f32) CornerRadius @public {
+    return new CornerRadius {
+        topLeft: radius,
+        topRight: radius,
+        bottomLeft: radius,
+        bottomRight: radius
+    };
+}
+
+fn newPadding() Padding @public {
+    return new Padding {
+        left: 0,
+        right: 0,
+        top: 0,
+        bottom: 0
+    };
+}
+
+fn paddingAll(value: u16) Padding @public {
+    return new Padding {
+        left: value,
+        right: value,
+        top: value,
+        bottom: value
+    };
+}
+
+fn newBorderWidth() BorderWidth @public {
+    return new BorderWidth {
+        left: 0,
+        right: 0,
+        top: 0,
+        bottom: 0,
+        betweenChildren: 0
+    };
+}
+
+fn borderAll(width: u16) BorderWidth @public {
+    return new BorderWidth {
+        left: width,
+        right: width,
+        top: width,
+        bottom: width,
+        betweenChildren: width
+    };
+}
+
+fn borderOutside(width: u16) BorderWidth @public {
+    return new BorderWidth {
+        left: width,
+        right: width,
+        top: width,
+        bottom: width,
+        betweenChildren: 0
+    };
+}
+
+fn newChildAlignment() ChildAlignment @public {
+    return new ChildAlignment {
+        x: AlignX=>Left,
+        y: AlignY=>Top
+    };
+}
+
+fn newSizingAxis() SizingAxis @public {
+    return new SizingAxis {
+        min: 0.0,
+        max: 0.0,
+        percent: 0.0,
+        kind: SizingKind=>Fit
+    };
+}
+
+fn sizingFit(min: f32, max: f32) SizingAxis @public {
+    return new SizingAxis {
+        min: min,
+        max: max,
+        percent: 0.0,
+        kind: SizingKind=>Fit
+    };
+}
+
+fn sizingGrow(min: f32, max: f32) SizingAxis @public {
+    return new SizingAxis {
+        min: min,
+        max: max,
+        percent: 0.0,
+        kind: SizingKind=>Grow
+    };
+}
+
+fn sizingFixed(size: f32) SizingAxis @public {
+    return new SizingAxis {
+        min: size,
+        max: size,
+        percent: 0.0,
+        kind: SizingKind=>Fixed
+    };
+}
+
+fn sizingPercent(fraction: f32) SizingAxis @public {
+    return new SizingAxis {
+        min: 0.0,
+        max: 0.0,
+        percent: fraction,
+        kind: SizingKind=>Percent
+    };
+}
+
+fn newSizing() Sizing @public {
+    return new Sizing {
+        width: newSizingAxis(),
+        height: newSizingAxis()
+    };
+}
+
+fn newLayout() Layout @public {
+    return new Layout {
+        sizing: newSizing(),
+        padding: newPadding(),
+        childGap: 0,
+        childAlignment: newChildAlignment(),
+        layoutDirection: LayoutDirection=>LeftToRight
+    };
+}
+
+fn newTextConfig() TextConfig @public {
+    return new TextConfig {
+        userData: nullptr,
+        textColor: newColor(),
+        fontId: 0,
+        fontSize: 0,
+        letterSpacing: 0,
+        lineHeight: 0,
+        wrapMode: TextWrap=>Words,
+        textAlignment: TextAlign=>Left
+    };
+}
+
+fn newAspectRatioConfig() AspectRatioConfig @public {
+    return new AspectRatioConfig {
+        aspectRatio: 0.0
+    };
+}
+
+fn newImageConfig() ImageConfig @public {
+    return new ImageConfig {
+        imageData: nullptr
+    };
+}
+
+fn newCustomConfig() CustomConfig @public {
+    return new CustomConfig {
+        customData: nullptr
+    };
+}
+
+fn newFloatingAttachPoints() FloatingAttachPoints @public {
+    return new FloatingAttachPoints {
+        element: FloatingAttachPoint=>LeftTop,
+        parent: FloatingAttachPoint=>LeftTop
+    };
+}
+
+fn newFloating() Floating @public {
+    return new Floating {
+        offset: newVector2(),
+        expand: newDimensions(),
+        parentId: 0,
+        zIndex: 0,
+        attachPoints: newFloatingAttachPoints(),
+        pointerCaptureMode: PointerCaptureMode=>Capture,
+        attachTo: AttachTo=>None,
+        clipTo: ClipTo=>None
+    };
+}
+
+fn newClip() Clip @public {
+    return new Clip {
+        horizontal: false,
+        vertical: false,
+        childOffset: newVector2()
+    };
+}
+
+fn newBorder() Border @public {
+    return new Border {
+        color: newColor(),
+        width: newBorderWidth()
+    };
+}
+
+fn newTransitionEnter() TransitionEnter @public {
+    return new TransitionEnter {
+        setInitialState: nullptr,
+        trigger: TransitionEnterTrigger=>SkipOnFirstParentFrame
+    };
+}
+
+fn newTransitionExit() TransitionExit @public {
+    return new TransitionExit {
+        setFinalState: nullptr,
+        trigger: TransitionExitTrigger=>SkipWhenParentExits,
+        siblingOrdering: ExitTransitionSiblingOrdering=>NaturalOrder
+    };
+}
+
+fn newTransition() TransitionConfig @public {
+    return new TransitionConfig {
+        handler: nullptr,
+        duration: 0.0,
+        properties: TransitionProperty=>None,
+        interactionHandling: TransitionInteractionHandling=>DisableInteractionsWhileTransitioningPosition,
+        enter: newTransitionEnter(),
+        exit: newTransitionExit()
+    };
+}
+
+fn newElementConfig() ElementConfig @public {
+    return new ElementConfig {
+        layout: newLayout(),
+        backgroundColor: newColor(),
+        overlayColor: newColor(),
+        cornerRadius: newCornerRadius(),
+        aspectRatio: newAspectRatioConfig(),
+        image: newImageConfig(),
+        floating: newFloating(),
+        custom: newCustomConfig(),
+        clip: newClip(),
+        border: newBorder(),
+        transition: newTransition(),
+        userData: nullptr
+    };
+}
+
+fn noopErrorHandler() ErrorHandler @public {
+    return new ErrorHandler {
+        callback: nullptr,
+        userData: nullptr
+    };
+}
+
+fn errorHandler(callback: Fn[ErrorData] -> void, userData: ptr) ErrorHandler @public {
+    var result: ErrorHandler = noopErrorHandler();
+    tclay_make_error_handler(ref result, callback, userData);
+    return result;
+}
+
+// ---------------------------------------------------------------------------
+// Lifecycle and contexts.
+// ---------------------------------------------------------------------------
+
+fn minMemorySize() u32 @public {
+    return tclay_min_memory_size();
+}
+
+fn createArena(capacity: usize) Arena @public {
+    var result: Arena = new Arena {
+        nextAllocation: 0,
+        capacity: 0,
+        memory: nullptr,
+        owned: false
+    };
+    tclay_create_arena(ref result, capacity);
+    return result;
+}
+
+fn createArenaWithMemory(capacity: usize, memory: ptr) Arena @public {
+    var result: Arena = new Arena {
+        nextAllocation: 0,
+        capacity: 0,
+        memory: nullptr,
+        owned: false
+    };
+    tclay_create_arena_with_memory(ref result, capacity, memory);
+    return result;
+}
+
+fn destroyArena(arena: ptr[Arena]) void @public {
+    tclay_destroy_arena(arena);
+}
+
+fn initialize(arena: Arena, dimensions: Dimensions, handler: ErrorHandler) Context @public {
+    var localArena: Arena = arena;
+    var localDimensions: Dimensions = dimensions;
+    var localHandler: ErrorHandler = handler;
+    var handle: ptr = tclay_initialize(ref localArena, ref localDimensions, ref localHandler);
+    return new Context {
+        handle: handle
+    };
+}
+
+fn getCurrentContext() Context @public {
+    return new Context {
+        handle: tclay_get_current_context()
+    };
+}
+
+fn setCurrentContext(context: Context) void @public {
+    tclay_set_current_context(context->handle);
+}
+
+fn isContextValid(context: Context) bool @public {
+    return (context->handle) != nullptr;
+}
+
+// ---------------------------------------------------------------------------
+// Layout and frame lifecycle.
+// ---------------------------------------------------------------------------
+
+fn setPointerState(position: Vector2, isDown: bool) void @public {
+    var localPosition: Vector2 = position;
+    tclay_set_pointer_state(ref localPosition, isDown);
+}
+
+fn getPointerState() PointerData @public {
+    var result: PointerData = newPointerData();
+    tclay_get_pointer_state(ref result);
+    return result;
+}
+
+fn updateScrollContainers(enableDragScrolling: bool, scrollDelta: Vector2, deltaTime: f32) void @public {
+    var localDelta: Vector2 = scrollDelta;
+    tclay_update_scroll_containers(enableDragScrolling, ref localDelta, deltaTime);
+}
+
+fn getScrollOffset() Vector2 @public {
+    var result: Vector2 = newVector2();
+    tclay_get_scroll_offset(ref result);
+    return result;
+}
+
+fn setLayoutDimensions(dimensions: Dimensions) void @public {
+    var localDimensions: Dimensions = dimensions;
+    tclay_set_layout_dimensions(ref localDimensions);
+}
+
+fn getLayoutDimensions() Dimensions @public {
+    var result: Dimensions = newDimensions();
+    tclay_get_layout_dimensions(ref result);
+    return result;
+}
+
+fn beginLayout() void @public {
+    tclay_begin_layout();
+}
+
+fn endLayout(deltaTime: f32) RenderCommands @public {
+    var result: RenderCommands = newRenderCommands();
+    tclay_end_layout(ref result, deltaTime);
+    return result;
+}
+
+// ---------------------------------------------------------------------------
+// Elements and text.
+// ---------------------------------------------------------------------------
+
+fn openElement() void @public {
+    tclay_open_element();
+}
+
+fn openElementWithId(id: ElementId) void @public {
+    var localId: ElementId = id;
+    tclay_open_element_with_id(ref localId);
+}
+
+fn configureOpenElement(config: ElementConfig) void @public {
+    var localConfig: ElementConfig = config;
+    tclay_configure_element(ref localConfig);
+}
+
+fn closeElement() void @public {
+    tclay_close_element();
+}
+
+fn beginAutoElement(config: ElementConfig) void @public {
+    tclay_open_element();
+    configureOpenElement(config);
+}
+
+fn beginElement(id: ElementId, config: ElementConfig) void @public {
+    openElementWithId(id);
+    configureOpenElement(config);
+}
+
+fn endElement() void @public {
+    tclay_close_element();
+}
+
+fn text(value: String, config: TextConfig) void @public {
+    var localValue: String = value;
+    var localConfig: TextConfig = config;
+    tclay_open_text_element(ref localValue, ref localConfig);
+}
+
+fn getOpenElementId() u32 @public {
+    return tclay_get_open_element_id();
+}
+
+fn getElementId(value: String) ElementId @public {
+    var localValue: String = value;
+    var result: ElementId = newElementId();
+    tclay_get_element_id(ref result, ref localValue);
+    return result;
+}
+
+fn elementId(value: String) ElementId @public {
+    return getElementId(value);
+}
+
+fn getElementIdWithIndex(value: String, index: u32) ElementId @public {
+    var localValue: String = value;
+    var result: ElementId = newElementId();
+    tclay_get_element_id_with_index(ref result, ref localValue, index);
+    return result;
+}
+
+fn elementIdWithIndex(value: String, index: u32) ElementId @public {
+    return getElementIdWithIndex(value, index);
+}
+
+fn hashString(key: String, seed: u32) ElementId @public {
+    var localKey: String = key;
+    var result: ElementId = newElementId();
+    tclay_hash_string(ref result, ref localKey, seed);
+    return result;
+}
+
+fn hashStringWithOffset(key: String, offset: u32, seed: u32) ElementId @public {
+    var localKey: String = key;
+    var result: ElementId = newElementId();
+    tclay_hash_string_with_offset(ref result, ref localKey, offset, seed);
+    return result;
+}
+
+fn localElementId(value: String) ElementId @public {
+    return hashString(value, getOpenElementId());
+}
+
+fn localElementIdWithIndex(value: String, index: u32) ElementId @public {
+    return hashStringWithOffset(value, index, getOpenElementId());
+}
+
+// ---------------------------------------------------------------------------
+// Queries and interaction.
+// ---------------------------------------------------------------------------
+
+fn getElementData(id: ElementId) ElementData @public {
+    var localId: ElementId = id;
+    var result: ElementData = newElementData();
+    tclay_get_element_data(ref result, ref localId);
+    return result;
+}
+
+fn hovered() bool @public {
+    return tclay_hovered();
+}
+
+fn onHover(callback: Fn[ElementId, PointerData, ptr] -> void, userData: ptr) void @public {
+    tclay_on_hover(callback, userData);
+}
+
+fn pointerOver(id: ElementId) bool @public {
+    var localId: ElementId = id;
+    return tclay_pointer_over(ref localId);
+}
+
+fn getPointerOverIds() ElementIdArray @public {
+    var result: ElementIdArray = newElementIdArray();
+    tclay_get_pointer_over_ids(ref result);
+    return result;
+}
+
+fn getScrollContainerData(id: ElementId) ScrollContainerData @public {
+    var localId: ElementId = id;
+    var result: ScrollContainerData = newScrollContainerData();
+    tclay_get_scroll_container_data(ref result, ref localId);
+    return result;
+}
+
+fn getScrollPosition(data: ScrollContainerData) Vector2 @public {
+    var position: ptr[Vector2] = data->scrollPosition;
+    return new Vector2 {
+        x: position->x,
+        y: position->y
+    };
+}
+
+fn setScrollPosition(data: ScrollContainerData, position: Vector2) void @public {
+    var slot: ptr[Vector2] = data->scrollPosition;
+    slot->x = position->x;
+    slot->y = position->y;
+}
+
+fn measureText(
+    value: StringSlice,
+    config: ptr[TextConfig],
+    userData: ptr
+) Dimensions @public @convention("C") @inline {
+    return dimensions(
+        value->length as f32 * config->fontSize as f32 * 0.5,
+        config->fontSize as f32
+    );
+}
+
+fn setMeasureText(callback: Fn[StringSlice, ptr[TextConfig], ptr] -> Dimensions, userData: ptr) void @public {
+    tclay_set_measure_text(callback, userData);
+}
+
+fn setDefaultMeasureText() void @public {
+    tclay_set_measure_text(measureText, nullptr);
+}
+
+fn setQueryScrollOffset(callback: Fn[u32, ptr] -> Vector2, userData: ptr) void @public {
+    tclay_set_query_scroll_offset(callback, userData);
+}
+
+// ---------------------------------------------------------------------------
+// Render commands.
+// ---------------------------------------------------------------------------
+
+fn getRenderCommandCount(commands: RenderCommands) usize @public {
+    return commands->length as usize;
+}
+
+fn getRenderCommand(commands: RenderCommands, index: usize) RenderCommand @public {
+    var localCommands: RenderCommands = commands;
+    return new RenderCommand {
+        handle: tclay_render_command_get(ref localCommands, index as s32)
+    };
+}
+
+fn getRenderCommandType(command: RenderCommand) u8 @public {
+    return tclay_render_command_type(command->handle);
+}
+
+fn getRenderCommandBoundingBox(command: RenderCommand) BoundingBox @public {
+    var result: BoundingBox = newBoundingBox();
+    tclay_render_command_bounding_box(command->handle, ref result);
+    return result;
+}
+
+fn getRenderCommandId(command: RenderCommand) u32 @public {
+    return tclay_render_command_id(command->handle);
+}
+
+fn getRenderCommandZIndex(command: RenderCommand) s16 @public {
+    return tclay_render_command_z_index(command->handle);
+}
+
+fn getRenderCommandUserData(command: RenderCommand) ptr @public {
+    return tclay_render_command_user_data(command->handle);
+}
+
+fn getTextRenderData(command: RenderCommand) TextRenderData @public {
+    var result: TextRenderData = newTextRenderData();
+    tclay_render_command_text_data(command->handle, ref result);
+    return result;
+}
+
+fn getRectangleRenderData(command: RenderCommand) RectangleRenderData @public {
+    var result: RectangleRenderData = newRectangleRenderData();
+    tclay_render_command_rectangle_data(command->handle, ref result);
+    return result;
+}
+
+fn getImageRenderData(command: RenderCommand) ImageRenderData @public {
+    var result: ImageRenderData = newImageRenderData();
+    tclay_render_command_image_data(command->handle, ref result);
+    return result;
+}
+
+fn getCustomRenderData(command: RenderCommand) CustomRenderData @public {
+    var result: CustomRenderData = newCustomRenderData();
+    tclay_render_command_custom_data(command->handle, ref result);
+    return result;
+}
+
+fn getClipRenderData(command: RenderCommand) ClipRenderData @public {
+    var result: ClipRenderData = newClipRenderData();
+    tclay_render_command_clip_data(command->handle, ref result);
+    return result;
+}
+
+fn getOverlayColorRenderData(command: RenderCommand) OverlayColorRenderData @public {
+    var result: OverlayColorRenderData = newOverlayColorRenderData();
+    tclay_render_command_overlay_color_data(command->handle, ref result);
+    return result;
+}
+
+fn getBorderRenderData(command: RenderCommand) BorderRenderData @public {
+    var result: BorderRenderData = newBorderRenderData();
+    tclay_render_command_border_data(command->handle, ref result);
+    return result;
+}
+
+// ---------------------------------------------------------------------------
+// Transitions and debug configuration.
+// ---------------------------------------------------------------------------
+
+fn setTransitionHandler(config: ptr[ElementConfig], handler: Fn[TransitionCallbackArguments] -> bool, duration: f32, properties: u32) void @public {
+    tclay_set_transition_handler(config, handler, duration, properties);
+}
+
+fn setTransitionInteraction(config: ptr[ElementConfig], interactionHandling: u8) void @public {
+    tclay_set_transition_interaction(config, interactionHandling);
+}
+
+fn setTransitionEnter(config: ptr[ElementConfig], setInitialState: Fn[TransitionData, u32] -> TransitionData, trigger: u8) void @public {
+    tclay_set_transition_enter(config, setInitialState, trigger);
+}
+
+fn setTransitionExit(config: ptr[ElementConfig], setFinalState: Fn[TransitionData, u32] -> TransitionData, trigger: u8, siblingOrdering: u8) void @public {
+    tclay_set_transition_exit(config, setFinalState, trigger, siblingOrdering);
+}
+
+fn clearTransition(config: ptr[ElementConfig]) void @public {
+    tclay_clear_transition(config);
+}
+
+fn easeOut(arguments: TransitionCallbackArguments) bool @public {
+    var localArguments: TransitionCallbackArguments = arguments;
+    return tclay_ease_out(ref localArguments);
+}
+
+fn setDebugModeEnabled(enabled: bool) void @public {
+    tclay_set_debug_mode_enabled(enabled);
+}
+
+fn isDebugModeEnabled() bool @public {
+    return tclay_is_debug_mode_enabled();
+}
+
+fn setCullingEnabled(enabled: bool) void @public {
+    tclay_set_culling_enabled(enabled);
+}
+
+fn setExternalScrollHandlingEnabled(enabled: bool) void @public {
+    tclay_set_external_scroll_handling_enabled(enabled);
+}
+
+fn getMaxElementCount() s32 @public {
+    return tclay_get_max_element_count();
+}
+
+fn setMaxElementCount(maxElementCount: s32) void @public {
+    tclay_set_max_element_count(maxElementCount);
+}
+
+fn getMaxMeasureTextCacheWordCount() s32 @public {
+    return tclay_get_max_measure_text_cache_word_count();
+}
+
+fn setMaxMeasureTextCacheWordCount(maxMeasureTextCacheWordCount: s32) void @public {
+    tclay_set_max_measure_text_cache_word_count(maxMeasureTextCacheWordCount);
+}
+
+fn resetMeasureTextCache() void @public {
+    tclay_reset_measure_text_cache();
+}
+
+fn getDebugHighlightColor() Color @public {
+    var result: Color = newColor();
+    tclay_get_debug_highlight_color(ref result);
+    return result;
+}
+
+fn setDebugHighlightColor(color: Color) void @public {
+    var localColor: Color = color;
+    tclay_set_debug_highlight_color(ref localColor);
+}
+
+fn getDebugViewWidth() u32 @public {
+    return tclay_get_debug_view_width();
+}
+
+fn setDebugViewWidth(width: u32) void @public {
+    tclay_set_debug_view_width(width);
+}
+
+// ---------------------------------------------------------------------------
+// ABI layout verification helpers used by the test suite.
+// ---------------------------------------------------------------------------
+
+fn verifyAbiLayout() bool @public {
+    if sizeOf(ElementConfig) != tclay_sizeof_element_config() {
+        return false;
+    }
+
+    if sizeOf(Layout) != tclay_sizeof_layout_config() {
+        return false;
+    }
+
+    if sizeOf(SizingAxis) != tclay_sizeof_sizing_axis() {
+        return false;
+    }
+
+    if sizeOf(Floating) != tclay_sizeof_floating_config() {
+        return false;
+    }
+
+    if sizeOf(Clip) != tclay_sizeof_clip_config() {
+        return false;
+    }
+
+    if sizeOf(Border) != tclay_sizeof_border_config() {
+        return false;
+    }
+
+    if sizeOf(TransitionConfig) != tclay_sizeof_transition_config() {
+        return false;
+    }
+
+    if sizeOf(Arena) != tclay_sizeof_arena() {
+        return false;
+    }
+
+    if sizeOf(ErrorHandler) != tclay_sizeof_error_handler() {
+        return false;
+    }
+
+    if sizeOf(RenderCommands) != tclay_sizeof_render_commands() {
+        return false;
+    }
+
+    if sizeOf(TextConfig) != tclay_sizeof_text_config() {
+        return false;
+    }
+
+    return true;
+}

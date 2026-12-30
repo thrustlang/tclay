@@ -1,0 +1,311 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2026 Stevens Benavides
+ */
+
+directive "--disable-warnings=W0020";
+directive "--disable-warnings=W0037";
+directive "--disable-warnings=W0038";
+
+import "../lib/tclay.thrust" as clay;
+
+static mut errorCalls: u32 = 0;
+static mut lastErrorType: u8 = 255;
+static mut hoverCalls: u32 = 0;
+static mut queryScrollCalls: u32 = 0;
+static mut transitionCalls: u32 = 0;
+static mut enterCalls: u32 = 0;
+static mut exitCalls: u32 = 0;
+
+fn onError(error: clay::ErrorData) void @public @convention("C") {
+    errorCalls = errorCalls + 1;
+    lastErrorType = error->errorType;
+}
+
+fn onHover(
+    elementId: clay::ElementId,
+    pointerData: clay::PointerData,
+    userData: ptr
+) void @public @convention("C") {
+    hoverCalls = hoverCalls + 1;
+}
+
+fn queryScroll(elementId: u32, userData: ptr) clay::Vector2 @public @convention("C") {
+    queryScrollCalls = queryScrollCalls + 1;
+    return clay::vector2(0.0, 5.0);
+}
+
+fn measureText(
+    value: clay::StringSlice,
+    config: ptr[clay::TextConfig],
+    userData: ptr
+) clay::Dimensions @public @convention("C") {
+    var fontSize: f32 = config->fontSize as f32;
+    var length: f32 = value->length as f32;
+    return clay::dimensions(length * fontSize * 0.5, fontSize);
+}
+
+fn transitionHandler(arguments: clay::TransitionCallbackArguments) bool @public @convention("C") {
+    transitionCalls = transitionCalls + 1;
+    return true;
+}
+
+fn transitionEnter(
+    state: clay::TransitionData,
+    properties: u32
+) clay::TransitionData @public @convention("C") {
+    enterCalls = enterCalls + 1;
+    var update: clay::TransitionData = state;
+    return update;
+}
+
+fn transitionExit(
+    state: clay::TransitionData,
+    properties: u32
+) clay::TransitionData @public @convention("C") {
+    exitCalls = exitCalls + 1;
+    var update: clay::TransitionData = state;
+    return update;
+}
+
+fn buildFrame(
+    hitId: clay::ElementId,
+    transitionId: clay::ElementId,
+    scrollId: clay::ElementId,
+    checkHovered: bool
+) u32 {
+    clay::beginLayout();
+
+    var hitConfig: clay::ElementConfig = clay::newElementConfig();
+    hitConfig->layout.sizing.width = clay::sizingFixed(120.0);
+    hitConfig->layout.sizing.height = clay::sizingFixed(80.0);
+    hitConfig->backgroundColor = clay::rgb(120.0, 40.0, 40.0);
+    clay::beginElement(hitId, hitConfig);
+    clay::onHover(onHover, nullptr);
+    if checkHovered {
+        if !clay::hovered() {
+            return 100;
+        }
+    }
+    clay::endElement();
+
+    var transitionConfig: clay::ElementConfig = clay::newElementConfig();
+    transitionConfig->layout.sizing.width = clay::sizingFixed(60.0);
+    transitionConfig->layout.sizing.height = clay::sizingFixed(60.0);
+    transitionConfig->backgroundColor = clay::rgb(40.0, 120.0, 40.0);
+    clay::setTransitionHandler(
+        ref transitionConfig,
+        transitionHandler,
+        0.16,
+        clay::TransitionProperty=>BackgroundColor
+    );
+    clay::setTransitionInteraction(
+        ref transitionConfig,
+        clay::TransitionInteractionHandling=>AllowInteractionsWhileTransitioningPosition
+    );
+    clay::setTransitionEnter(
+        ref transitionConfig,
+        transitionEnter,
+        clay::TransitionEnterTrigger=>TriggerOnFirstParentFrame
+    );
+    clay::setTransitionExit(
+        ref transitionConfig,
+        transitionExit,
+        clay::TransitionExitTrigger=>SkipWhenParentExits,
+        clay::ExitTransitionSiblingOrdering=>NaturalOrder
+    );
+    clay::beginElement(transitionId, transitionConfig);
+    clay::endElement();
+
+    var badPercent: clay::ElementConfig = clay::newElementConfig();
+    badPercent->layout.sizing.width = clay::sizingPercent(1.5);
+    badPercent->layout.sizing.height = clay::sizingFixed(10.0);
+    badPercent->backgroundColor = clay::rgb(1.0, 1.0, 1.0);
+    clay::beginElement(clay::elementId(clay::staticString("badPercent")), badPercent);
+    clay::endElement();
+
+    var scrollConfig: clay::ElementConfig = clay::newElementConfig();
+    scrollConfig->layout.sizing.width = clay::sizingFixed(160.0);
+    scrollConfig->layout.sizing.height = clay::sizingFixed(70.0);
+    scrollConfig->clip.horizontal = true;
+    scrollConfig->clip.vertical = true;
+    scrollConfig->backgroundColor = clay::rgb(200.0, 200.0, 200.0);
+    clay::beginElement(scrollId, scrollConfig);
+
+    var contentConfig: clay::ElementConfig = clay::newElementConfig();
+    contentConfig->layout.sizing.width = clay::sizingFixed(140.0);
+    contentConfig->layout.sizing.height = clay::sizingFixed(300.0);
+    contentConfig->backgroundColor = clay::rgb(90.0, 90.0, 200.0);
+    clay::beginElement(clay::elementId(clay::staticString("content")), contentConfig);
+    clay::endElement();
+
+    clay::endElement();
+
+    var commands: clay::RenderCommands = clay::endLayout(0.016);
+    var count: usize = clay::getRenderCommandCount(commands);
+    if count == 0 {
+        return 101;
+    }
+
+    return 0;
+}
+
+fn main() s32 @public {
+    if !clay::verifyAbiLayout() {
+        return 1;
+    }
+
+    var arena: clay::Arena = clay::createArena(clay::minMemorySize() as usize);
+    var handler: clay::ErrorHandler = clay::errorHandler(onError, nullptr);
+    var context: clay::Context = clay::initialize(
+        arena,
+        clay::dimensions(800.0, 600.0),
+        handler
+    );
+    if !clay::isContextValid(context) {
+        return 2;
+    }
+
+    clay::setMeasureText(measureText, nullptr);
+    clay::setQueryScrollOffset(queryScroll, nullptr);
+    clay::setExternalScrollHandlingEnabled(true);
+
+    var hitId: clay::ElementId = clay::elementId(clay::staticString("hit"));
+    var transitionId: clay::ElementId = clay::elementId(clay::staticString("transition"));
+    var scrollId: clay::ElementId = clay::elementId(clay::staticString("scroll"));
+
+    var frameResult: u32 = buildFrame(hitId, transitionId, scrollId, false);
+    if frameResult != 0 {
+        return frameResult as s32;
+    }
+    if errorCalls == 0 {
+        return 3;
+    }
+    if lastErrorType != clay::ErrorKind=>PercentageOver1 {
+        return 4;
+    }
+    if queryScrollCalls == 0 {
+        return 5;
+    }
+
+    var scrollData: clay::ScrollContainerData = clay::getScrollContainerData(scrollId);
+    if !scrollData->found {
+        return 6;
+    }
+    var queriedScroll: clay::Vector2 = clay::getScrollPosition(scrollData);
+    if queriedScroll->y != 5.0 {
+        return 21;
+    }
+    clay::setScrollPosition(scrollData, clay::vector2(12.0, 18.0));
+    var scrollPosition: clay::Vector2 = clay::getScrollPosition(scrollData);
+    if scrollPosition->x != 12.0 || scrollPosition->y != 18.0 {
+        return 7;
+    }
+
+    clay::setPointerState(clay::vector2(20.0, 20.0), true);
+    if hoverCalls == 0 {
+        return 8;
+    }
+    if !clay::pointerOver(hitId) {
+        return 9;
+    }
+    var overIds: clay::ElementIdArray = clay::getPointerOverIds();
+    if overIds->length == 0 {
+        return 10;
+    }
+    var pointerData: clay::PointerData = clay::getPointerState();
+    if pointerData->position->x != 20.0 || pointerData->position->y != 20.0 {
+        return 11;
+    }
+
+    frameResult = buildFrame(hitId, transitionId, scrollId, true);
+    if frameResult != 0 {
+        return frameResult as s32;
+    }
+    if transitionCalls == 0 {
+        return 12;
+    }
+    if enterCalls == 0 {
+        return 13;
+    }
+
+    clay::beginLayout();
+    var exitFrameHit: clay::ElementConfig = clay::newElementConfig();
+    exitFrameHit->layout.sizing.width = clay::sizingFixed(120.0);
+    exitFrameHit->layout.sizing.height = clay::sizingFixed(80.0);
+    exitFrameHit->backgroundColor = clay::rgb(120.0, 40.0, 40.0);
+    clay::beginElement(hitId, exitFrameHit);
+    clay::endElement();
+    var exitCommands: clay::RenderCommands = clay::endLayout(0.016);
+    if clay::getRenderCommandCount(exitCommands) == 0 {
+        return 22;
+    }
+    if exitCalls == 0 {
+        return 23;
+    }
+
+    clay::setPointerState(clay::vector2(700.0, 500.0), false);
+    if clay::pointerOver(hitId) {
+        return 14;
+    }
+
+    var transitionConfig: clay::ElementConfig = clay::newElementConfig();
+    clay::setTransitionHandler(
+        ref transitionConfig,
+        transitionHandler,
+        0.16,
+        clay::TransitionProperty=>None
+    );
+    clay::clearTransition(ref transitionConfig);
+    if transitionConfig->transition.handler != nullptr {
+        return 15;
+    }
+
+    var state: clay::TransitionData = new clay::TransitionData {
+        boundingBox: clay::boundingBox(0.0, 0.0, 10.0, 10.0),
+        backgroundColor: clay::rgb(1.0, 2.0, 3.0),
+        overlayColor: clay::newColor(),
+        borderColor: clay::newColor(),
+        borderWidth: clay::newBorderWidth()
+    };
+    var arguments: clay::TransitionCallbackArguments = new clay::TransitionCallbackArguments {
+        transitionState: clay::TransitionState=>Transitioning,
+        initial: state,
+        current: ref state,
+        target: state,
+        elapsedTime: 1.0,
+        duration: 2.0,
+        properties: clay::TransitionProperty=>BackgroundColor
+    };
+    if clay::easeOut(arguments) {
+        return 16;
+    }
+    arguments->elapsedTime = 3.0;
+    if !clay::easeOut(arguments) {
+        return 17;
+    }
+
+    var arenaTwo: clay::Arena = clay::createArena(clay::minMemorySize() as usize);
+    var contextTwo: clay::Context = clay::initialize(
+        arenaTwo,
+        clay::dimensions(400.0, 300.0),
+        clay::noopErrorHandler()
+    );
+    if !clay::isContextValid(contextTwo) {
+        return 18;
+    }
+    var current: clay::Context = clay::getCurrentContext();
+    if current->handle != contextTwo->handle {
+        return 19;
+    }
+    clay::setCurrentContext(context);
+    current = clay::getCurrentContext();
+    if current->handle != context->handle {
+        return 20;
+    }
+
+    clay::destroyArena(ref arenaTwo);
+    clay::destroyArena(ref arena);
+    return 0;
+}

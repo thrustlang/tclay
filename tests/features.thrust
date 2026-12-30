@@ -1,0 +1,311 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2026 Stevens Benavides
+ */
+
+directive "--disable-warnings=W0020";
+directive "--disable-warnings=W0037";
+directive "--disable-warnings=W0038";
+
+import "../lib/tclay.thrust" as clay;
+
+fn measureText(
+    value: clay::StringSlice,
+    config: ptr[clay::TextConfig],
+    userData: ptr
+) clay::Dimensions @public @convention("C") {
+    var fontSize: f32 = config->fontSize as f32;
+    var length: f32 = value->length as f32;
+    return clay::dimensions(length * fontSize * 0.5, fontSize);
+}
+
+fn main() s32 @public {
+    if !clay::verifyAbiLayout() {
+        return 1;
+    }
+
+    var arena: clay::Arena = clay::createArena(clay::minMemorySize() as usize);
+    var marker: u64 = 4242;
+    var markerPtr: ptr = (ref marker) as ptr;
+
+    var context: clay::Context = clay::initialize(
+        arena,
+        clay::dimensions(800.0, 600.0),
+        clay::noopErrorHandler()
+    );
+    if !clay::isContextValid(context) {
+        return 2;
+    }
+
+    clay::setMeasureText(measureText, nullptr);
+    clay::setPointerState(clay::vector2(0.0, 0.0), false);
+    clay::beginLayout();
+
+    var boxConfig: clay::ElementConfig = clay::newElementConfig();
+    boxConfig->layout.sizing.width = clay::sizingFixed(300.0);
+    boxConfig->layout.sizing.height = clay::sizingFixed(120.0);
+    boxConfig->layout.childGap = 4;
+    boxConfig->backgroundColor = clay::rgb(180.0, 190.0, 200.0);
+    boxConfig->border.color = clay::rgb(10.0, 20.0, 30.0);
+    boxConfig->border.width = clay::borderAll(2);
+    boxConfig->userData = markerPtr;
+
+    var boxId: clay::ElementId = clay::elementId(clay::staticString("box"));
+    clay::beginElement(boxId, boxConfig);
+
+    var imageConfig: clay::ElementConfig = clay::newElementConfig();
+    imageConfig->layout.sizing.width = clay::sizingFixed(40.0);
+    imageConfig->layout.sizing.height = clay::sizingFixed(40.0);
+    imageConfig->image.imageData = markerPtr;
+    clay::beginElement(clay::elementId(clay::staticString("image")), imageConfig);
+    clay::endElement();
+
+    var customConfig: clay::ElementConfig = clay::newElementConfig();
+    customConfig->layout.sizing.width = clay::sizingFixed(40.0);
+    customConfig->layout.sizing.height = clay::sizingFixed(40.0);
+    customConfig->custom.customData = markerPtr;
+    clay::beginElement(clay::elementId(clay::staticString("custom")), customConfig);
+    clay::endElement();
+
+    var textConfig: clay::TextConfig = clay::newTextConfig();
+    textConfig->fontSize = 16;
+    textConfig->textColor = clay::rgb(30.0, 30.0, 30.0);
+    textConfig->wrapMode = clay::TextWrap=>Words;
+    textConfig->textAlignment = clay::TextAlign=>Left;
+    clay::text(clay::staticString("Features"), textConfig);
+
+    clay::endElement();
+
+    var scrollConfig: clay::ElementConfig = clay::newElementConfig();
+    scrollConfig->layout.sizing.width = clay::sizingFixed(200.0);
+    scrollConfig->layout.sizing.height = clay::sizingFixed(100.0);
+    scrollConfig->clip.horizontal = true;
+    scrollConfig->clip.vertical = true;
+    scrollConfig->backgroundColor = clay::rgb(240.0, 240.0, 240.0);
+    var scrollId: clay::ElementId = clay::elementId(clay::staticString("scroll"));
+    clay::beginElement(scrollId, scrollConfig);
+
+    var tallConfig: clay::ElementConfig = clay::newElementConfig();
+    tallConfig->layout.sizing.width = clay::sizingFixed(180.0);
+    tallConfig->layout.sizing.height = clay::sizingFixed(400.0);
+    tallConfig->backgroundColor = clay::rgb(100.0, 180.0, 100.0);
+    clay::beginElement(clay::elementId(clay::staticString("tall")), tallConfig);
+    clay::endElement();
+
+    clay::endElement();
+
+    var overlayConfig: clay::ElementConfig = clay::newElementConfig();
+    overlayConfig->layout.sizing.width = clay::sizingFixed(100.0);
+    overlayConfig->layout.sizing.height = clay::sizingFixed(50.0);
+    overlayConfig->backgroundColor = clay::rgb(220.0, 220.0, 220.0);
+    overlayConfig->overlayColor = clay::color(255.0, 0.0, 0.0, 128.0);
+    clay::beginElement(clay::elementId(clay::staticString("overlay")), overlayConfig);
+
+    var overlayChild: clay::ElementConfig = clay::newElementConfig();
+    overlayChild->layout.sizing.width = clay::sizingFixed(40.0);
+    overlayChild->layout.sizing.height = clay::sizingFixed(20.0);
+    overlayChild->backgroundColor = clay::rgb(1.0, 2.0, 3.0);
+    clay::beginElement(clay::elementId(clay::staticString("overlayChild")), overlayChild);
+    clay::endElement();
+
+    clay::endElement();
+
+    var floatConfig: clay::ElementConfig = clay::newElementConfig();
+    floatConfig->layout.sizing.width = clay::sizingFixed(80.0);
+    floatConfig->layout.sizing.height = clay::sizingFixed(40.0);
+    floatConfig->backgroundColor = clay::rgb(50.0, 60.0, 70.0);
+    floatConfig->floating.attachTo = clay::AttachTo=>Parent;
+    floatConfig->floating.zIndex = 7;
+    floatConfig->floating.offset = clay::vector2(10.0, 12.0);
+    clay::beginElement(clay::elementId(clay::staticString("float")), floatConfig);
+    clay::endElement();
+
+    var commands: clay::RenderCommands = clay::endLayout(0.016);
+    var count: usize = clay::getRenderCommandCount(commands);
+    if count == 0 {
+        return 3;
+    }
+
+    var seenRectangle: u32 = 0;
+    var seenBorder: u32 = 0;
+    var seenText: u32 = 0;
+    var seenImage: u32 = 0;
+    var seenCustom: u32 = 0;
+    var seenScissorStart: u32 = 0;
+    var seenScissorEnd: u32 = 0;
+    var seenOverlayStart: u32 = 0;
+    var seenOverlayEnd: u32 = 0;
+    var seenFloatZ: u32 = 0;
+
+    var index: usize = 0;
+    while index < count {
+        var command: clay::RenderCommand = clay::getRenderCommand(commands, index);
+        var kind: u8 = clay::getRenderCommandType(command);
+
+        if kind == clay::RenderCommandKind=>Rectangle {
+            seenRectangle = seenRectangle + 1;
+            var box: clay::BoundingBox = clay::getRenderCommandBoundingBox(command);
+            if box->width < 0.0 {
+                return 4;
+            }
+        }
+        if kind == clay::RenderCommandKind=>Border {
+            seenBorder = seenBorder + 1;
+            var border: clay::BorderRenderData = clay::getBorderRenderData(command);
+            if border->width->left != 2 {
+                return 5;
+            }
+        }
+        if kind == clay::RenderCommandKind=>Text {
+            seenText = seenText + 1;
+        }
+        if kind == clay::RenderCommandKind=>Image {
+            seenImage = seenImage + 1;
+            var image: clay::ImageRenderData = clay::getImageRenderData(command);
+            if image->imageData != markerPtr {
+                return 6;
+            }
+        }
+        if kind == clay::RenderCommandKind=>Custom {
+            seenCustom = seenCustom + 1;
+            var custom: clay::CustomRenderData = clay::getCustomRenderData(command);
+            if custom->customData != markerPtr {
+                return 7;
+            }
+        }
+        if kind == clay::RenderCommandKind=>ScissorStart {
+            seenScissorStart = seenScissorStart + 1;
+            var clipData: clay::ClipRenderData = clay::getClipRenderData(command);
+            if !clipData->horizontal || !clipData->vertical {
+                return 31;
+            }
+        }
+        if kind == clay::RenderCommandKind=>ScissorEnd {
+            seenScissorEnd = seenScissorEnd + 1;
+        }
+        if kind == clay::RenderCommandKind=>OverlayColorStart {
+            seenOverlayStart = seenOverlayStart + 1;
+            var overlay: clay::OverlayColorRenderData = clay::getOverlayColorRenderData(command);
+            if overlay->color->a != 128.0 {
+                return 8;
+            }
+        }
+        if kind == clay::RenderCommandKind=>OverlayColorEnd {
+            seenOverlayEnd = seenOverlayEnd + 1;
+        }
+        if clay::getRenderCommandZIndex(command) == 7 {
+            seenFloatZ = seenFloatZ + 1;
+        }
+
+        index = index + 1;
+    }
+
+    if seenRectangle == 0 {
+        return 9;
+    }
+    if seenBorder == 0 {
+        return 10;
+    }
+    if seenText == 0 {
+        return 11;
+    }
+    if seenImage == 0 {
+        return 12;
+    }
+    if seenCustom == 0 {
+        return 13;
+    }
+    if seenScissorStart == 0 || seenScissorEnd == 0 {
+        return 14;
+    }
+    if seenOverlayStart == 0 || seenOverlayEnd == 0 {
+        return 15;
+    }
+    if seenFloatZ == 0 {
+        return 16;
+    }
+
+    var element: clay::ElementData = clay::getElementData(boxId);
+    if !element->found {
+        return 17;
+    }
+    if element->boundingBox.width != 300.0 || element->boundingBox.height != 120.0 {
+        return 18;
+    }
+
+    var scrollData: clay::ScrollContainerData = clay::getScrollContainerData(scrollId);
+    if !scrollData->found {
+        return 19;
+    }
+    if scrollData->scrollContainerDimensions.width != 200.0 {
+        return 20;
+    }
+
+    clay::updateScrollContainers(false, clay::vector2(0.0, 10.0), 0.016);
+    var offset: clay::Vector2 = clay::getScrollOffset();
+    if offset->y < 0.0 {
+        return 21;
+    }
+
+    if clay::getDebugViewWidth() == 0 {
+        clay::setDebugViewWidth(clay::getDebugViewWidth());
+    }
+    clay::setDebugHighlightColor(clay::color(1.0, 2.0, 3.0, 4.0));
+    var highlight: clay::Color = clay::getDebugHighlightColor();
+    if highlight->a != 4.0 {
+        return 22;
+    }
+
+    clay::setDebugModeEnabled(true);
+    if !clay::isDebugModeEnabled() {
+        return 23;
+    }
+    clay::setDebugModeEnabled(false);
+
+    clay::setCullingEnabled(false);
+    var maxElements: s32 = clay::getMaxElementCount();
+    if maxElements <= 0 {
+        return 24;
+    }
+    clay::setMaxElementCount(maxElements);
+    var maxWords: s32 = clay::getMaxMeasureTextCacheWordCount();
+    if maxWords <= 0 {
+        return 25;
+    }
+    clay::setMaxMeasureTextCacheWordCount(maxWords);
+    clay::resetMeasureTextCache();
+
+    var layoutDims: clay::Dimensions = clay::getLayoutDimensions();
+    if layoutDims->width != 800.0 || layoutDims->height != 600.0 {
+        return 26;
+    }
+    clay::setLayoutDimensions(clay::dimensions(640.0, 480.0));
+    layoutDims = clay::getLayoutDimensions();
+    if layoutDims->width != 640.0 || layoutDims->height != 480.0 {
+        return 27;
+    }
+
+    var pointer: clay::PointerData = clay::getPointerState();
+    if pointer->position->x != 0.0 {
+        return 28;
+    }
+
+    var hashOne: clay::ElementId = clay::elementIdWithIndex(clay::staticString("row"), 1);
+    var hashTwo: clay::ElementId = clay::elementIdWithIndex(clay::staticString("row"), 2);
+    if hashOne->id == hashTwo->id {
+        return 29;
+    }
+    var hashSeed: clay::ElementId = clay::hashString(clay::staticString("seed"), 99);
+    var hashSeedOffset: clay::ElementId = clay::hashStringWithOffset(
+        clay::staticString("seed"),
+        3,
+        99
+    );
+    if hashSeed->id == hashSeedOffset->id {
+        return 30;
+    }
+
+    clay::destroyArena(ref arena);
+    return 0;
+}

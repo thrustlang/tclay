@@ -1,0 +1,13 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2026 Stevens Benavides
+ *
+ * The native bridge lives in native/tclay_bridge.c and native/tclay_bridge.h.
+ * Its extern declarations are placed in lib/tclay.thrust together with the
+ * public @unsafe types so Torio consumers can import a single entry module
+ * without a cyclic import between tclay.thrust and this file.
+ *
+ * This module intentionally contains no code; it exists to mark the bridge
+ * boundary in the library layout.
+ */

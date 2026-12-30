@@ -1,0 +1,175 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2026 Stevens Benavides
+ */
+
+directive "--disable-warnings=W0020";
+directive "--disable-warnings=W0037";
+directive "--disable-warnings=W0038";
+
+import std::mem;
+import "../lib/tclay.thrust" as clay;
+
+fn main() s32 @public {
+    if !clay::verifyAbiLayout() {
+        return 1;
+    }
+
+    var marker: u64 = 777;
+    var markerPtr: ptr = (ref marker) as ptr;
+    var minSize: u32 = clay::minMemorySize();
+
+    var arena: clay::Arena = clay::createArena(minSize as usize);
+    var context: clay::Context = clay::initialize(
+        arena,
+        clay::dimensions(320.0, 240.0),
+        clay::noopErrorHandler()
+    );
+    if !clay::isContextValid(context) {
+        return 2;
+    }
+    clay::setDefaultMeasureText();
+    clay::setPointerState(clay::vector2(0.0, 0.0), false);
+
+    var baseString: clay::String = clay::staticString("hello");
+    if baseString->length != 5 || !baseString->isStaticallyAllocated {
+        return 3;
+    }
+    var subString: clay::String = clay::stringFromRange(baseString->chars, 2, false);
+    if subString->length != 2 || subString->isStaticallyAllocated {
+        return 4;
+    }
+    var cStringText: CString = "dynamic";
+    var dynamicString: clay::String = clay::stringFromCString(cStringText);
+    if dynamicString->length != 7 || dynamicString->isStaticallyAllocated {
+        return 5;
+    }
+    var emptyString: clay::String = clay::newString();
+    if emptyString->length != 0 {
+        return 6;
+    }
+
+    clay::beginLayout();
+
+    var rootConfig: clay::ElementConfig = clay::newElementConfig();
+    rootConfig->layout.sizing.width = clay::sizingFixed(300.0);
+    rootConfig->layout.sizing.height = clay::sizingFixed(200.0);
+    rootConfig->backgroundColor = clay::rgb(10.0, 20.0, 30.0);
+    rootConfig->userData = markerPtr;
+    var rootId: clay::ElementId = clay::elementId(clay::staticString("root"));
+    clay::beginElement(rootId, rootConfig);
+
+    var autoConfig: clay::ElementConfig = clay::newElementConfig();
+    autoConfig->layout.sizing.width = clay::sizingFixed(100.0);
+    autoConfig->layout.sizing.height = clay::sizingFixed(40.0);
+    autoConfig->backgroundColor = clay::rgb(60.0, 70.0, 80.0);
+    clay::beginAutoElement(autoConfig);
+    var openId: u32 = clay::getOpenElementId();
+    if openId == 0 {
+        return 7;
+    }
+    var localId: clay::ElementId = clay::localElementId(clay::staticString("local"));
+    var localIdIndexed: clay::ElementId = clay::localElementIdWithIndex(
+        clay::staticString("local"),
+        2
+    );
+    if localId->id == localIdIndexed->id {
+        return 8;
+    }
+
+    var manualConfig: clay::ElementConfig = clay::newElementConfig();
+    manualConfig->layout.sizing.width = clay::sizingFixed(50.0);
+    manualConfig->layout.sizing.height = clay::sizingFixed(20.0);
+    manualConfig->backgroundColor = clay::rgb(90.0, 100.0, 110.0);
+    clay::openElement();
+    clay::configureOpenElement(manualConfig);
+    clay::closeElement();
+
+    var textConfig: clay::TextConfig = clay::newTextConfig();
+    textConfig->fontSize = 12;
+    textConfig->textColor = clay::color(10.0, 11.0, 12.0, 255.0);
+    textConfig->fontId = 3;
+    textConfig->letterSpacing = 1;
+    textConfig->lineHeight = 14;
+    clay::text(clay::staticString("Abc"), textConfig);
+    clay::endElement();
+
+    clay::endElement();
+
+    var commands: clay::RenderCommands = clay::endLayout(0.016);
+    var count: usize = clay::getRenderCommandCount(commands);
+    if count == 0 {
+        return 9;
+    }
+
+    var seenMarkerUserData: u32 = 0;
+    var seenText: u32 = 0;
+    var index: usize = 0;
+    while index < count {
+        var command: clay::RenderCommand = clay::getRenderCommand(commands, index);
+        var kind: u8 = clay::getRenderCommandType(command);
+        if kind == clay::RenderCommandKind=>Rectangle {
+            if clay::getRenderCommandUserData(command) == markerPtr {
+                seenMarkerUserData = seenMarkerUserData + 1;
+            }
+            if clay::getRenderCommandId(command) == 0 {
+                return 10;
+            }
+        }
+        if kind == clay::RenderCommandKind=>Text {
+            seenText = seenText + 1;
+            var textData: clay::TextRenderData = clay::getTextRenderData(command);
+            if textData->stringContents.length != 3 {
+                return 11;
+            }
+            if textData->fontSize != 12 || textData->fontId != 3 {
+                return 12;
+            }
+            if textData->textColor->r != 10.0 {
+                return 13;
+            }
+        }
+        index = index + 1;
+    }
+    if seenMarkerUserData == 0 {
+        return 14;
+    }
+    if seenText == 0 {
+        return 15;
+    }
+
+    var elementData: clay::ElementData = clay::getElementData(rootId);
+    if !elementData->found {
+        return 16;
+    }
+    if elementData->boundingBox.width != 300.0 || elementData->boundingBox.height != 200.0 {
+        return 17;
+    }
+
+    clay::destroyArena(ref arena);
+
+    var capacity: usize = (minSize as usize) + 128;
+    var rawMemory: ptr = mem::allocateMemory(capacity);
+    if rawMemory == nullptr {
+        return 18;
+    }
+    var borrowedArena: clay::Arena = clay::createArenaWithMemory(capacity, rawMemory);
+    if borrowedArena->owned {
+        return 19;
+    }
+    var borrowedContext: clay::Context = clay::initialize(
+        borrowedArena,
+        clay::dimensions(200.0, 100.0),
+        clay::noopErrorHandler()
+    );
+    if !clay::isContextValid(borrowedContext) {
+        return 20;
+    }
+    clay::beginLayout();
+    clay::endLayout(0.016);
+    clay::destroyArena(ref borrowedArena);
+    mem::freeMemory(rawMemory);
+
+    return 0;
+}

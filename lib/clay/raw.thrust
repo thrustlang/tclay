@@ -1,0 +1,413 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2026 Stevens Benavides
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+directive "--disable-warnings=W0013";
+directive "--disable-warnings=W0015";
+directive "--disable-warnings=W0016";
+directive "--disable-warnings=W0017";
+directive "--disable-warnings=W0020";
+directive "--disable-warnings=W0021";
+directive "--disable-warnings=W0024";
+directive "--disable-warnings=W0028";
+directive "--disable-warnings=W0030";
+directive "--disable-warnings=W0037";
+directive "--disable-warnings=W0039";
+directive "--disable-warnings=W0041";
+
+// Direct bindings for the union-free part of the Clay 0.14 C ABI.
+// Types carrying C unions (SizingAxis, RenderData, ElementDeclaration,
+// TransitionElementConfig) are handled by the high-level API and the native
+// bridge. Every struct is @unsafe so ARC leaves it untouched.
+
+enum Clay_LayoutDirection @public {
+    CLAY_LEFT_TO_RIGHT: u8 = 0;
+    CLAY_TOP_TO_BOTTOM: u8 = 1;
+}
+
+enum Clay_LayoutAlignmentX @public {
+    CLAY_ALIGN_X_LEFT: u8 = 0;
+    CLAY_ALIGN_X_RIGHT: u8 = 1;
+    CLAY_ALIGN_X_CENTER: u8 = 2;
+}
+
+enum Clay_LayoutAlignmentY @public {
+    CLAY_ALIGN_Y_TOP: u8 = 0;
+    CLAY_ALIGN_Y_BOTTOM: u8 = 1;
+    CLAY_ALIGN_Y_CENTER: u8 = 2;
+}
+
+enum Clay__SizingType @public {
+    CLAY__SIZING_TYPE_FIT: u8 = 0;
+    CLAY__SIZING_TYPE_GROW: u8 = 1;
+    CLAY__SIZING_TYPE_PERCENT: u8 = 2;
+    CLAY__SIZING_TYPE_FIXED: u8 = 3;
+}
+
+enum Clay_TextElementConfigWrapMode @public {
+    CLAY_TEXT_WRAP_WORDS: u8 = 0;
+    CLAY_TEXT_WRAP_NEWLINES: u8 = 1;
+    CLAY_TEXT_WRAP_NONE: u8 = 2;
+}
+
+enum Clay_TextAlignment @public {
+    CLAY_TEXT_ALIGN_LEFT: u8 = 0;
+    CLAY_TEXT_ALIGN_CENTER: u8 = 1;
+    CLAY_TEXT_ALIGN_RIGHT: u8 = 2;
+}
+
+enum Clay_FloatingAttachPointType @public {
+    CLAY_ATTACH_POINT_LEFT_TOP: u8 = 0;
+    CLAY_ATTACH_POINT_LEFT_CENTER: u8 = 1;
+    CLAY_ATTACH_POINT_LEFT_BOTTOM: u8 = 2;
+    CLAY_ATTACH_POINT_CENTER_TOP: u8 = 3;
+    CLAY_ATTACH_POINT_CENTER_CENTER: u8 = 4;
+    CLAY_ATTACH_POINT_CENTER_BOTTOM: u8 = 5;
+    CLAY_ATTACH_POINT_RIGHT_TOP: u8 = 6;
+    CLAY_ATTACH_POINT_RIGHT_CENTER: u8 = 7;
+    CLAY_ATTACH_POINT_RIGHT_BOTTOM: u8 = 8;
+}
+
+enum Clay_PointerCaptureMode @public {
+    CLAY_POINTER_CAPTURE_MODE_CAPTURE: u8 = 0;
+    CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH: u8 = 1;
+}
+
+enum Clay_FloatingAttachToElement @public {
+    CLAY_ATTACH_TO_NONE: u8 = 0;
+    CLAY_ATTACH_TO_PARENT: u8 = 1;
+    CLAY_ATTACH_TO_ELEMENT_WITH_ID: u8 = 2;
+    CLAY_ATTACH_TO_ROOT: u8 = 3;
+}
+
+enum Clay_FloatingClipToElement @public {
+    CLAY_CLIP_TO_NONE: u8 = 0;
+    CLAY_CLIP_TO_ATTACHED_PARENT: u8 = 1;
+}
+
+enum Clay_RenderCommandType @public {
+    CLAY_RENDER_COMMAND_TYPE_NONE: u8 = 0;
+    CLAY_RENDER_COMMAND_TYPE_RECTANGLE: u8 = 1;
+    CLAY_RENDER_COMMAND_TYPE_BORDER: u8 = 2;
+    CLAY_RENDER_COMMAND_TYPE_TEXT: u8 = 3;
+    CLAY_RENDER_COMMAND_TYPE_IMAGE: u8 = 4;
+    CLAY_RENDER_COMMAND_TYPE_SCISSOR_START: u8 = 5;
+    CLAY_RENDER_COMMAND_TYPE_SCISSOR_END: u8 = 6;
+    CLAY_RENDER_COMMAND_TYPE_OVERLAY_COLOR_START: u8 = 7;
+    CLAY_RENDER_COMMAND_TYPE_OVERLAY_COLOR_END: u8 = 8;
+    CLAY_RENDER_COMMAND_TYPE_CUSTOM: u8 = 9;
+}
+
+enum Clay_PointerDataInteractionState @public {
+    CLAY_POINTER_DATA_PRESSED_THIS_FRAME: u8 = 0;
+    CLAY_POINTER_DATA_PRESSED: u8 = 1;
+    CLAY_POINTER_DATA_RELEASED_THIS_FRAME: u8 = 2;
+    CLAY_POINTER_DATA_RELEASED: u8 = 3;
+}
+
+enum Clay_ErrorType @public {
+    CLAY_ERROR_TYPE_TEXT_MEASUREMENT_FUNCTION_NOT_PROVIDED: u8 = 0;
+    CLAY_ERROR_TYPE_ARENA_CAPACITY_EXCEEDED: u8 = 1;
+    CLAY_ERROR_TYPE_ELEMENTS_CAPACITY_EXCEEDED: u8 = 2;
+    CLAY_ERROR_TYPE_TEXT_MEASUREMENT_CAPACITY_EXCEEDED: u8 = 3;
+    CLAY_ERROR_TYPE_DUPLICATE_ID: u8 = 4;
+    CLAY_ERROR_TYPE_FLOATING_CONTAINER_PARENT_NOT_FOUND: u8 = 5;
+    CLAY_ERROR_TYPE_PERCENTAGE_OVER_1: u8 = 6;
+    CLAY_ERROR_TYPE_INTERNAL_ERROR: u8 = 7;
+    CLAY_ERROR_TYPE_UNBALANCED_OPEN_CLOSE: u8 = 8;
+    CLAY_ERROR_TYPE_HASH_MAP_CAPACITY_EXCEEDED: u8 = 9;
+}
+
+struct Clay_String @public @unsafe {
+    isStaticallyAllocated: bool,
+    length: s32,
+    chars: const ptr[char]
+}
+
+struct Clay_StringSlice @public @unsafe {
+    length: s32,
+    chars: const ptr[char],
+    baseChars: const ptr[char]
+}
+
+struct Clay_Context @public @unsafe {
+    opaque: u8
+}
+
+struct Clay_Arena @public @unsafe {
+    nextAllocation: usize,
+    capacity: usize,
+    memory: ptr[char]
+}
+
+struct Clay_Dimensions @public @unsafe {
+    width: f32,
+    height: f32
+}
+
+struct Clay_Vector2 @public @unsafe {
+    x: f32,
+    y: f32
+}
+
+struct Clay_Color @public @unsafe {
+    r: f32,
+    g: f32,
+    b: f32,
+    a: f32
+}
+
+struct Clay_BoundingBox @public @unsafe {
+    x: f32,
+    y: f32,
+    width: f32,
+    height: f32
+}
+
+struct Clay_ElementId @public @unsafe {
+    id: u32,
+    offset: u32,
+    baseId: u32,
+    stringId: Clay_String
+}
+
+struct Clay_ElementIdArray @public @unsafe {
+    capacity: s32,
+    length: s32,
+    internalArray: ptr[Clay_ElementId]
+}
+
+struct Clay_CornerRadius @public @unsafe {
+    topLeft: f32,
+    topRight: f32,
+    bottomLeft: f32,
+    bottomRight: f32
+}
+
+struct Clay_Padding @public @unsafe {
+    left: u16,
+    right: u16,
+    top: u16,
+    bottom: u16
+}
+
+struct Clay_BorderWidth @public @unsafe {
+    left: u16,
+    right: u16,
+    top: u16,
+    bottom: u16,
+    betweenChildren: u16
+}
+
+struct Clay_TextElementConfig @public @unsafe {
+    userData: ptr,
+    textColor: Clay_Color,
+    fontId: u16,
+    fontSize: u16,
+    letterSpacing: u16,
+    lineHeight: u16,
+    wrapMode: u8,
+    textAlignment: u8
+}
+
+struct Clay_AspectRatioElementConfig @public @unsafe {
+    aspectRatio: f32
+}
+
+struct Clay_ImageElementConfig @public @unsafe {
+    imageData: ptr
+}
+
+struct Clay_CustomElementConfig @public @unsafe {
+    customData: ptr
+}
+
+struct Clay_FloatingAttachPoints @public @unsafe {
+    element: u8,
+    parent: u8
+}
+
+struct Clay_FloatingElementConfig @public @unsafe {
+    offset: Clay_Vector2,
+    expand: Clay_Dimensions,
+    parentId: u32,
+    zIndex: s16,
+    attachPoints: Clay_FloatingAttachPoints,
+    pointerCaptureMode: u8,
+    attachTo: u8,
+    clipTo: u8
+}
+
+struct Clay_ClipElementConfig @public @unsafe {
+    horizontal: bool,
+    vertical: bool,
+    childOffset: Clay_Vector2
+}
+
+struct Clay_BorderElementConfig @public @unsafe {
+    color: Clay_Color,
+    width: Clay_BorderWidth
+}
+
+struct Clay_TransitionData @public @unsafe {
+    boundingBox: Clay_BoundingBox,
+    backgroundColor: Clay_Color,
+    overlayColor: Clay_Color,
+    borderColor: Clay_Color,
+    borderWidth: Clay_BorderWidth
+}
+
+struct Clay_TransitionCallbackArguments @public @unsafe {
+    transitionState: u32,
+    initial: Clay_TransitionData,
+    current: ptr[Clay_TransitionData],
+    target: Clay_TransitionData,
+    elapsedTime: f32,
+    duration: f32,
+    properties: u32
+}
+
+struct Clay_TextRenderData @public @unsafe {
+    stringContents: Clay_StringSlice,
+    textColor: Clay_Color,
+    fontId: u16,
+    fontSize: u16,
+    letterSpacing: u16,
+    lineHeight: u16
+}
+
+struct Clay_RectangleRenderData @public @unsafe {
+    backgroundColor: Clay_Color,
+    cornerRadius: Clay_CornerRadius
+}
+
+struct Clay_ImageRenderData @public @unsafe {
+    backgroundColor: Clay_Color,
+    cornerRadius: Clay_CornerRadius,
+    imageData: ptr
+}
+
+struct Clay_CustomRenderData @public @unsafe {
+    backgroundColor: Clay_Color,
+    cornerRadius: Clay_CornerRadius,
+    customData: ptr
+}
+
+struct Clay_ClipRenderData @public @unsafe {
+    horizontal: bool,
+    vertical: bool
+}
+
+struct Clay_OverlayColorRenderData @public @unsafe {
+    color: Clay_Color
+}
+
+struct Clay_BorderRenderData @public @unsafe {
+    color: Clay_Color,
+    cornerRadius: Clay_CornerRadius,
+    width: Clay_BorderWidth
+}
+
+struct Clay_RenderCommand @public @unsafe {
+    opaque: u8
+}
+
+struct Clay_RenderCommandArray @public @unsafe {
+    capacity: s32,
+    length: s32,
+    internalArray: ptr[Clay_RenderCommand]
+}
+
+struct Clay_ScrollContainerData @public @unsafe {
+    scrollPosition: ptr[Clay_Vector2],
+    scrollContainerDimensions: Clay_Dimensions,
+    contentDimensions: Clay_Dimensions,
+    config: Clay_ClipElementConfig,
+    found: bool
+}
+
+struct Clay_ElementData @public @unsafe {
+    boundingBox: Clay_BoundingBox,
+    found: bool
+}
+
+struct Clay_PointerData @public @unsafe {
+    position: Clay_Vector2,
+    state: u8
+}
+
+struct Clay_ErrorData @public @unsafe {
+    errorType: u8,
+    errorText: Clay_String,
+    userData: ptr
+}
+
+struct Clay_ErrorHandler @public @unsafe {
+    errorHandlerFunction: ptr,
+    userData: ptr
+}
+
+static mut Clay__debugViewHighlightColor: Clay_Color @public @extern("Clay__debugViewHighlightColor");
+static mut Clay__debugViewWidth: u32 @public @extern("Clay__debugViewWidth");
+
+fn Clay_MinMemorySize() u32 @public @extern("Clay_MinMemorySize") @convention("C");
+fn Clay_CreateArenaWithCapacityAndMemory(capacity: usize, memory: ptr) Clay_Arena @public @extern("Clay_CreateArenaWithCapacityAndMemory") @convention("C");
+fn Clay_SetPointerState(position: Clay_Vector2, pointerDown: bool) void @public @extern("Clay_SetPointerState") @convention("C");
+fn Clay_GetPointerState() Clay_PointerData @public @extern("Clay_GetPointerState") @convention("C");
+fn Clay_Initialize(arena: Clay_Arena, layoutDimensions: Clay_Dimensions, errorHandler: Clay_ErrorHandler) ptr[Clay_Context] @public @extern("Clay_Initialize") @convention("C");
+fn Clay_GetCurrentContext() ptr[Clay_Context] @public @extern("Clay_GetCurrentContext") @convention("C");
+fn Clay_SetCurrentContext(context: ptr[Clay_Context]) void @public @extern("Clay_SetCurrentContext") @convention("C");
+fn Clay_UpdateScrollContainers(enableDragScrolling: bool, scrollDelta: Clay_Vector2, deltaTime: f32) void @public @extern("Clay_UpdateScrollContainers") @convention("C");
+fn Clay_GetScrollOffset() Clay_Vector2 @public @extern("Clay_GetScrollOffset") @convention("C");
+fn Clay_SetLayoutDimensions(dimensions: Clay_Dimensions) void @public @extern("Clay_SetLayoutDimensions") @convention("C");
+fn Clay_GetLayoutDimensions() Clay_Dimensions @public @extern("Clay_GetLayoutDimensions") @convention("C");
+fn Clay_BeginLayout() void @public @extern("Clay_BeginLayout") @convention("C");
+fn Clay_EndLayout(deltaTime: f32) Clay_RenderCommandArray @public @extern("Clay_EndLayout") @convention("C");
+fn Clay_GetOpenElementId() u32 @public @extern("Clay_GetOpenElementId") @convention("C");
+fn Clay_GetElementId(idString: Clay_String) Clay_ElementId @public @extern("Clay_GetElementId") @convention("C");
+fn Clay_GetElementIdWithIndex(idString: Clay_String, index: u32) Clay_ElementId @public @extern("Clay_GetElementIdWithIndex") @convention("C");
+fn Clay_GetElementData(id: Clay_ElementId) Clay_ElementData @public @extern("Clay_GetElementData") @convention("C");
+fn Clay_Hovered() bool @public @extern("Clay_Hovered") @convention("C");
+fn Clay_OnHover(onHoverFunction: Fn[Clay_ElementId, Clay_PointerData, ptr] -> void, userData: ptr) void @public @extern("Clay_OnHover") @convention("C");
+fn Clay_PointerOver(elementId: Clay_ElementId) bool @public @extern("Clay_PointerOver") @convention("C");
+fn Clay_GetPointerOverIds() Clay_ElementIdArray @public @extern("Clay_GetPointerOverIds") @convention("C");
+fn Clay_GetScrollContainerData(id: Clay_ElementId) Clay_ScrollContainerData @public @extern("Clay_GetScrollContainerData") @convention("C");
+fn Clay_SetMeasureTextFunction(measureTextFunction: Fn[Clay_StringSlice, ptr[Clay_TextElementConfig], ptr] -> Clay_Dimensions, userData: ptr) void @public @extern("Clay_SetMeasureTextFunction") @convention("C");
+fn Clay_SetQueryScrollOffsetFunction(queryScrollOffsetFunction: Fn[u32, ptr] -> Clay_Vector2, userData: ptr) void @public @extern("Clay_SetQueryScrollOffsetFunction") @convention("C");
+fn Clay_RenderCommandArray_Get(commandArray: ptr[Clay_RenderCommandArray], index: s32) ptr[Clay_RenderCommand] @public @extern("Clay_RenderCommandArray_Get") @convention("C");
+fn Clay_SetDebugModeEnabled(enabled: bool) void @public @extern("Clay_SetDebugModeEnabled") @convention("C");
+fn Clay_IsDebugModeEnabled() bool @public @extern("Clay_IsDebugModeEnabled") @convention("C");
+fn Clay_SetCullingEnabled(enabled: bool) void @public @extern("Clay_SetCullingEnabled") @convention("C");
+fn Clay_SetExternalScrollHandlingEnabled(enabled: bool) void @public @extern("Clay_SetExternalScrollHandlingEnabled") @convention("C");
+fn Clay_GetMaxElementCount() s32 @public @extern("Clay_GetMaxElementCount") @convention("C");
+fn Clay_SetMaxElementCount(maxElementCount: s32) void @public @extern("Clay_SetMaxElementCount") @convention("C");
+fn Clay_GetMaxMeasureTextCacheWordCount() s32 @public @extern("Clay_GetMaxMeasureTextCacheWordCount") @convention("C");
+fn Clay_SetMaxMeasureTextCacheWordCount(maxMeasureTextCacheWordCount: s32) void @public @extern("Clay_SetMaxMeasureTextCacheWordCount") @convention("C");
+fn Clay_ResetMeasureTextCache() void @public @extern("Clay_ResetMeasureTextCache") @convention("C");
+fn Clay_EaseOut(arguments: Clay_TransitionCallbackArguments) bool @public @extern("Clay_EaseOut") @convention("C");
+fn Clay__OpenElement() void @public @extern("Clay__OpenElement") @convention("C");
+fn Clay__OpenElementWithId(elementId: Clay_ElementId) void @public @extern("Clay__OpenElementWithId") @convention("C");
+fn Clay__CloseElement() void @public @extern("Clay__CloseElement") @convention("C");
+fn Clay__OpenTextElement(text: Clay_String, textConfig: Clay_TextElementConfig) void @public @extern("Clay__OpenTextElement") @convention("C");
+fn Clay__HashString(key: Clay_String, seed: u32) Clay_ElementId @public @extern("Clay__HashString") @convention("C");
+fn Clay__HashStringWithOffset(key: Clay_String, offset: u32, seed: u32) Clay_ElementId @public @extern("Clay__HashStringWithOffset") @convention("C");

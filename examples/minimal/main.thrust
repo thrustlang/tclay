@@ -1,0 +1,103 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2026 Stevens Benavides
+ */
+
+directive "--disable-warnings=W0020";
+directive "--disable-warnings=W0037";
+directive "--disable-warnings=W0038";
+
+import std::io;
+import "../../lib/tclay.thrust" as clay;
+
+fn main() s32 @public {
+    var arena: clay::Arena = clay::createArena(clay::minMemorySize() as usize);
+
+    var context: clay::Context = clay::initialize(
+        arena,
+        clay::dimensions(800.0, 600.0),
+        clay::noopErrorHandler()
+    );
+
+    if !clay::isContextValid(context) {
+        return 1;
+    }
+
+    clay::setDefaultMeasureText();
+    clay::setPointerState(clay::vector2(0.0, 0.0), false);
+
+    clay::beginLayout();
+
+    var panel: clay::ElementConfig = clay::newElementConfig();
+
+    panel->layout.sizing.width = clay::sizingFixed(320.0);
+    panel->layout.sizing.height = clay::sizingFixed(140.0);
+    panel->layout.padding = clay::paddingAll(16);
+    panel->layout.childGap = 8;
+    panel->backgroundColor = clay::rgb(248.0, 249.0, 252.0);
+    panel->cornerRadius = clay::cornerRadius(8.0);
+    panel->border.color = clay::rgb(40.0, 44.0, 52.0);
+    panel->border.width = clay::borderAll(1);
+
+    clay::beginElement(
+        clay::elementId(clay::staticString("panel")),
+        panel
+    );
+
+    var title: clay::TextConfig = clay::newTextConfig();
+
+    title->fontSize = 20;
+    title->textColor = clay::rgb(20.0, 20.0, 24.0);
+    title->wrapMode = clay::TextWrap=>Words;
+    title->textAlignment = clay::TextAlign=>Left;
+
+    clay::text(clay::staticString("Hello from tclay"), title);
+
+    clay::endElement();
+
+    var commands: clay::RenderCommands = clay::endLayout(0.016);
+    var count: usize = clay::getRenderCommandCount(commands);
+
+    if count == 0 {
+        return 2;
+    }
+
+    var rectangles: u32 = 0;
+    var texts: u32 = 0;
+    var index: usize = 0;
+
+    while index < count {
+        var command: clay::RenderCommand = clay::getRenderCommand(commands, index);
+        var kind: u8 = clay::getRenderCommandType(command);
+
+        if kind == clay::RenderCommandKind=>Rectangle {
+            rectangles = rectangles + 1;
+
+            var box: clay::BoundingBox = clay::getRenderCommandBoundingBox(command);
+            var data: clay::RectangleRenderData = clay::getRectangleRenderData(command);
+
+            if box->width == 320.0 && data->backgroundColor.r == 248.0 {
+                io::print("rectangle: %.0fx%.0f\n", box->width as f64, box->height as f64);
+            }
+        } else if kind == clay::RenderCommandKind=>Text {
+            texts = texts + 1;
+
+            var textData: clay::TextRenderData = clay::getTextRenderData(command);
+
+            if textData->stringContents.length == 16 {
+                io::println("text command received");
+            }
+        }
+
+        index = index + 1;
+    }
+
+    if rectangles == 0 || texts == 0 {
+        return 3;
+    }
+
+    clay::destroyArena(ref arena);
+
+    return 0;
+}

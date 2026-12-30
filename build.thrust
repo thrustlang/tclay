@@ -1,0 +1,150 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2026 Stevens Benavides
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+directive "--disable-warnings=W0015";
+directive "--disable-warnings=W0016";
+directive "--disable-warnings=W0017";
+directive "--disable-warnings=W0020";
+directive "--disable-warnings=W0021";
+directive "--disable-warnings=W0028";
+directive "--disable-warnings=W0030";
+
+import std::collections::vector as vec;
+import std::env;
+import std::io;
+import std::process as proc;
+import std::result;
+import std::tstring;
+
+fn joinPath(base: ptr[tstring::TString], child: CString) tstring::TString {
+    var joined: tstring::TString = tstring::copy(base);
+    tstring::appendCString(ref joined, "/");
+    tstring::appendCString(ref joined, child);
+    return joined;
+}
+
+fn runCommand(program: CString, args: ptr[vec::Vector[tstring::TString]]) s32 {
+    var command : proc::Command = proc::newCommand(program);
+    proc::args(ref command, args);
+
+    var waited: result::Result[proc::ExitStatus, proc::ProcessError] = proc::status(ref command);
+    if !(waited->ok) {
+        return 1;
+    }
+
+    var status: proc::ExitStatus = waited->value;
+    if proc::success(ref status) {
+        return 0;
+    }
+    return 1;
+}
+
+fn compileUnit(
+    sourceDir: ptr[tstring::TString],
+    nativeDir: ptr[tstring::TString],
+    sourceName: CString,
+    objectPath: ptr[tstring::TString]
+) s32 {
+    var sourceFile : tstring::TString =
+        joinPath(sourceDir, sourceName);
+    var vendorDir : tstring::TString =
+        joinPath(nativeDir, "vendor/clay");
+    var includeNative : tstring::TString =
+        tstring::fromCString("-I");
+    tstring::appendCString(ref includeNative, tstring::toCString(nativeDir));
+    var includeVendor : tstring::TString =
+        tstring::fromCString("-I");
+    tstring::appendCString(ref includeVendor, tstring::toCString(ref vendorDir));
+
+    var args : vec::Vector[tstring::TString] =
+        vec::newVector[tstring::TString]();
+    vec::push[tstring::TString](ref args, tstring::fromCString("-O2"));
+    vec::push[tstring::TString](ref args, tstring::fromCString("-fPIC"));
+    vec::push[tstring::TString](ref args, tstring::fromCString("-std=c99"));
+    vec::push[tstring::TString](ref args, tstring::copy(ref includeNative));
+    vec::push[tstring::TString](ref args, tstring::copy(ref includeVendor));
+    vec::push[tstring::TString](ref args, tstring::fromCString("-c"));
+    vec::push[tstring::TString](ref args, tstring::copy(ref sourceFile));
+    vec::push[tstring::TString](ref args, tstring::fromCString("-o"));
+    vec::push[tstring::TString](ref args, tstring::copy(objectPath));
+
+    if runCommand("cc", ref args) != 0 {
+        io::print("tclay: cc no pudo compilar %s\n", tstring::toCString(ref sourceFile));
+        return 1;
+    }
+
+    return 0;
+}
+
+fn main() s32 @public {
+    var manifest : tstring::TString =
+        env::getVariableAsTString("TORIO_MANIFEST_DIR");
+    var outDir : tstring::TString =
+        env::getVariableAsTString("TORIO_OUT_DIR");
+
+    if tstring::isEmpty(ref manifest) || tstring::isEmpty(ref outDir) {
+        io::println("tclay: faltan TORIO_MANIFEST_DIR o TORIO_OUT_DIR en el entorno");
+        return 1;
+    }
+
+    var nativeDir : tstring::TString =
+        joinPath(ref manifest, "native");
+    var clayObject : tstring::TString =
+        joinPath(ref outDir, "clay.o");
+    var bridgeObject : tstring::TString =
+        joinPath(ref outDir, "tclay_bridge.o");
+    var libFile : tstring::TString =
+        joinPath(ref outDir, "libtclay.a");
+
+    var mkdirArgs : vec::Vector[tstring::TString] =
+        vec::newVector[tstring::TString]();
+    vec::push[tstring::TString](ref mkdirArgs, tstring::fromCString("-p"));
+    vec::push[tstring::TString](ref mkdirArgs, tstring::copy(ref outDir));
+    if runCommand("mkdir", ref mkdirArgs) != 0 {
+        io::println("tclay: mkdir no pudo crear el directorio de objetos");
+        return 1;
+    }
+
+    if compileUnit(ref nativeDir, ref nativeDir, "clay.c", ref clayObject) != 0 {
+        return 1;
+    }
+    if compileUnit(ref nativeDir, ref nativeDir, "tclay_bridge.c", ref bridgeObject) != 0 {
+        return 1;
+    }
+
+    var arArgs : vec::Vector[tstring::TString] =
+        vec::newVector[tstring::TString]();
+    vec::push[tstring::TString](ref arArgs, tstring::fromCString("rcs"));
+    vec::push[tstring::TString](ref arArgs, tstring::copy(ref libFile));
+    vec::push[tstring::TString](ref arArgs, tstring::copy(ref clayObject));
+    vec::push[tstring::TString](ref arArgs, tstring::copy(ref bridgeObject));
+
+    if runCommand("ar", ref arArgs) != 0 {
+        io::println("tclay: ar no pudo crear libtclay.a");
+        return 1;
+    }
+
+    io::print("torio:cc-arg=%s\n", tstring::toCString(ref libFile));
+    return 0;
+}

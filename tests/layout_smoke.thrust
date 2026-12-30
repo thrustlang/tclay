@@ -1,0 +1,136 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2026 Stevens Benavides
+ */
+
+directive "--disable-warnings=W0020";
+directive "--disable-warnings=W0037";
+directive "--disable-warnings=W0038";
+
+import "../lib/tclay.thrust" as clay;
+
+static mut errorCount: u32 = 0;
+
+fn onError(error: clay::ErrorData) void @public @convention("C") {
+    errorCount = errorCount + 1;
+}
+
+fn measureText(
+    value: clay::StringSlice,
+    config: ptr[clay::TextConfig],
+    userData: ptr
+) clay::Dimensions @public @convention("C") {
+    var fontSize: f32 = config->fontSize as f32;
+    var length: f32 = value->length as f32;
+    return clay::dimensions(length * fontSize * 0.5, fontSize);
+}
+
+fn main() s32 @public {
+    if !clay::verifyAbiLayout() {
+        return 1;
+    }
+    if sizeOf(clay::Color) != 16 {
+        return 2;
+    }
+    if sizeOf(clay::Dimensions) != 8 {
+        return 3;
+    }
+    if sizeOf(clay::Vector2) != 8 {
+        return 4;
+    }
+    if sizeOf(clay::BoundingBox) != 16 {
+        return 5;
+    }
+    if sizeOf(clay::CornerRadius) != 16 {
+        return 6;
+    }
+    if sizeOf(clay::Padding) != 8 {
+        return 7;
+    }
+
+    var arena: clay::Arena = clay::createArena(clay::minMemorySize() as usize);
+    if !arena->owned {
+        return 8;
+    }
+
+    var handler: clay::ErrorHandler = clay::errorHandler(onError, nullptr);
+    var context: clay::Context = clay::initialize(
+        arena,
+        clay::dimensions(800.0, 600.0),
+        handler
+    );
+    if !clay::isContextValid(context) {
+        return 9;
+    }
+
+    clay::setMeasureText(measureText, nullptr);
+    clay::setPointerState(clay::vector2(0.0, 0.0), false);
+
+    clay::beginLayout();
+
+    var config: clay::ElementConfig = clay::newElementConfig();
+    config->layout.sizing.width = clay::sizingFixed(300.0);
+    config->layout.sizing.height = clay::sizingFixed(100.0);
+    config->layout.padding = clay::paddingAll(16);
+    config->backgroundColor = clay::rgb(200.0, 210.0, 220.0);
+    config->cornerRadius = clay::cornerRadius(4.0);
+
+    var id: clay::ElementId = clay::elementId(clay::staticString("panel"));
+    clay::beginElement(id, config);
+
+    var textConfig: clay::TextConfig = clay::newTextConfig();
+    textConfig->fontSize = 18;
+    textConfig->textColor = clay::rgb(20.0, 20.0, 20.0);
+    clay::text(clay::staticString("Hello"), textConfig);
+    clay::endElement();
+
+    var commands: clay::RenderCommands = clay::endLayout(0.016);
+    var count: usize = clay::getRenderCommandCount(commands);
+    if count == 0 {
+        return 10;
+    }
+
+    var rectCount: u32 = 0;
+    var textCount: u32 = 0;
+    var index: usize = 0;
+    while index < count {
+        var command: clay::RenderCommand = clay::getRenderCommand(commands, index);
+        var kind: u8 = clay::getRenderCommandType(command);
+
+        if kind == clay::RenderCommandKind=>Rectangle {
+            var box: clay::BoundingBox = clay::getRenderCommandBoundingBox(command);
+            var data: clay::RectangleRenderData = clay::getRectangleRenderData(command);
+            if box->width == 300.0 && box->height == 100.0 {
+                if data->backgroundColor.r == 200.0 {
+                    if data->cornerRadius->topLeft != 4.0 {
+                        return 14;
+                    }
+                    rectCount = rectCount + 1;
+                }
+            }
+        }
+
+        if kind == clay::RenderCommandKind=>Text {
+            var textData: clay::TextRenderData = clay::getTextRenderData(command);
+            if textData->stringContents.length == 5 {
+                textCount = textCount + 1;
+            }
+        }
+
+        index = index + 1;
+    }
+
+    if rectCount == 0 {
+        return 11;
+    }
+    if textCount == 0 {
+        return 12;
+    }
+    if errorCount != 0 {
+        return 13;
+    }
+
+    clay::destroyArena(ref arena);
+    return 0;
+}

@@ -1,0 +1,59 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2026 Stevens Benavides
+ */
+
+directive "--disable-warnings=W0020";
+directive "--disable-warnings=W0024";
+directive "--disable-warnings=W0037";
+directive "--disable-warnings=W0038";
+
+import "../lib/tclay.thrust" as clay;
+import "../lib/clay/raw.thrust" as raw;
+
+fn main() s32 @public {
+    if sizeOf(raw::Clay_Color) != 16 {
+        return 1;
+    }
+    if sizeOf(raw::Clay_Vector2) != 8 {
+        return 2;
+    }
+    if sizeOf(raw::Clay_Dimensions) != 8 {
+        return 3;
+    }
+    if sizeOf(raw::Clay_CornerRadius) != 16 {
+        return 4;
+    }
+    if raw::Clay_MinMemorySize() != clay::minMemorySize() {
+        return 5;
+    }
+
+    var minSize: u32 = raw::Clay_MinMemorySize();
+    var arena: clay::Arena = clay::createArena(minSize as usize);
+    var context: clay::Context = clay::initialize(
+        arena,
+        clay::dimensions(100.0, 100.0),
+        clay::noopErrorHandler()
+    );
+    if !clay::isContextValid(context) {
+        return 6;
+    }
+
+    if raw::Clay_GetMaxElementCount() != clay::getMaxElementCount() {
+        return 7;
+    }
+    if raw::Clay_GetMaxMeasureTextCacheWordCount() !=
+        clay::getMaxMeasureTextCacheWordCount() {
+        return 8;
+    }
+    raw::Clay_SetCullingEnabled(false);
+    raw::Clay_SetExternalScrollHandlingEnabled(false);
+    raw::Clay_SetDebugModeEnabled(false);
+    if raw::Clay_IsDebugModeEnabled() {
+        return 9;
+    }
+
+    clay::destroyArena(ref arena);
+    return 0;
+}
