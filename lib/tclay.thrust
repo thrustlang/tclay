@@ -36,6 +36,7 @@ directive "--disable-warnings=W0039";
 directive "--disable-warnings=W0041";
 
 import std::cstring;
+import "clay/backend.thrust" as backend;
 
 // ---------------------------------------------------------------------------
 // Public enums (Clay's integer enums are exposed as typed constant groups).
@@ -1383,6 +1384,46 @@ fn getBorderRenderData(command: RenderCommand) BorderRenderData @public {
     var result: BorderRenderData = newBorderRenderData();
     tclay_render_command_border_data(command->handle, ref result);
     return result;
+}
+
+// ---------------------------------------------------------------------------
+// Renderer backend contract and high-level handle API.
+// ---------------------------------------------------------------------------
+
+struct Backend @public @unsafe {
+    handle: ptr
+}
+
+fn createBackend(width: s32, height: s32) Backend @public {
+    return new Backend {
+        handle: backend::backendCreate(width, height)
+    };
+}
+
+fn isBackendValid(backendHandle: Backend) bool @public {
+    return (backendHandle->handle) != nullptr;
+}
+
+fn backendShouldClose(backendHandle: Backend) bool @public {
+    return backend::backendShouldClose(backendHandle->handle);
+}
+
+fn drawBackendCommands(backendHandle: Backend, commands: RenderCommands) void @public {
+    var localCommands: RenderCommands = commands;
+    backend::backendDrawCommands(backendHandle->handle, (ref localCommands) as ptr);
+}
+
+fn endBackendFrame(backendHandle: Backend) void @public {
+    backend::backendEndFrame(backendHandle->handle);
+}
+
+fn destroyBackend(backendHandle: Backend) void @public {
+    backend::backendDestroy(backendHandle->handle);
+}
+
+fn presentBackendFrame(backendHandle: Backend, commands: RenderCommands) void @public {
+    drawBackendCommands(backendHandle, commands);
+    endBackendFrame(backendHandle);
 }
 
 // ---------------------------------------------------------------------------

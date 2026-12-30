@@ -17,7 +17,8 @@ compiler:
   experimental: ["-mode", "unstable", "-safe"]
 
 linker:
-  compiler: auto
+  compiler: clang
+  path: clang
   cc-args: []
 
 build:

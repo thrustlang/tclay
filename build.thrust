@@ -37,60 +37,83 @@ import std::process as proc;
 import std::result;
 import std::tstring;
 
-fn joinPath(base: ptr[tstring::TString], child: CString) tstring::TString {
-    var joined: tstring::TString = tstring::copy(base);
-    tstring::appendCString(ref joined, "/");
-    tstring::appendCString(ref joined, child);
-    return joined;
-}
-
 fn runCommand(program: CString, args: ptr[vec::Vector[tstring::TString]]) s32 {
-    var command : proc::Command = proc::newCommand(program);
+    var command: proc::Command = proc::newCommand(program);
+
     proc::args(ref command, args);
 
     var waited: result::Result[proc::ExitStatus, proc::ProcessError] = proc::status(ref command);
+
     if !(waited->ok) {
         return 1;
     }
 
     var status: proc::ExitStatus = waited->value;
+
     if proc::success(ref status) {
         return 0;
     }
+
     return 1;
 }
 
+fn clangAvailable() bool {
+    var args: vec::Vector[tstring::TString] = vec::newVector[tstring::TString]();
+    vec::push[tstring::TString](ref args, tstring::fromCString("--version"));
+
+    var command: proc::Command = proc::newCommand("clang");
+    proc::args(ref command, ref args);
+    command->stdoutMode = proc::nullStdio();
+    command->stderrMode = proc::nullStdio();
+
+    var waited: result::Result[proc::ExitStatus, proc::ProcessError] = proc::status(ref command);
+    if !(waited->ok) {
+        return false;
+    }
+    var status: proc::ExitStatus = waited->value;
+    return proc::success(ref status);
+}
+
 fn compileUnit(
-    sourceDir: ptr[tstring::TString],
-    nativeDir: ptr[tstring::TString],
+    manifest: ptr[tstring::TString],
     sourceName: CString,
     objectPath: ptr[tstring::TString]
 ) s32 {
-    var sourceFile : tstring::TString =
-        joinPath(sourceDir, sourceName);
-    var vendorDir : tstring::TString =
-        joinPath(nativeDir, "vendor/clay");
-    var includeNative : tstring::TString =
-        tstring::fromCString("-I");
-    tstring::appendCString(ref includeNative, tstring::toCString(nativeDir));
-    var includeVendor : tstring::TString =
-        tstring::fromCString("-I");
+    var nativeDir: tstring::TString = tstring::copy(manifest);
+    tstring::appendCString(ref nativeDir, "/");
+    tstring::appendCString(ref nativeDir, "native");
+    var vendorDir: tstring::TString = tstring::copy(ref nativeDir);
+    tstring::appendCString(ref vendorDir, "/");
+    tstring::appendCString(ref vendorDir, "vendor/clay");
+    var sourceFile: tstring::TString = tstring::copy(ref nativeDir);
+    tstring::appendCString(ref sourceFile, "/");
+    tstring::appendCString(ref sourceFile, sourceName);
+    var objectFile: tstring::TString = tstring::copy(objectPath);
+    var includeNative: tstring::TString = tstring::fromCString("-I");
+    tstring::appendCString(ref includeNative, tstring::toCString(ref nativeDir));
+    var includeVendor: tstring::TString = tstring::fromCString("-I");
     tstring::appendCString(ref includeVendor, tstring::toCString(ref vendorDir));
 
-    var args : vec::Vector[tstring::TString] =
-        vec::newVector[tstring::TString]();
+    var args: vec::Vector[tstring::TString] = vec::newVector[tstring::TString]();
+
     vec::push[tstring::TString](ref args, tstring::fromCString("-O2"));
-    vec::push[tstring::TString](ref args, tstring::fromCString("-fPIC"));
     vec::push[tstring::TString](ref args, tstring::fromCString("-std=c99"));
+
+    @if(isWindows()) {
+        vec::push[tstring::TString](ref args, tstring::fromCString("-D_CRT_SECURE_NO_WARNINGS"));
+    } @else {
+        vec::push[tstring::TString](ref args, tstring::fromCString("-fPIC"));
+    }
     vec::push[tstring::TString](ref args, tstring::copy(ref includeNative));
+
     vec::push[tstring::TString](ref args, tstring::copy(ref includeVendor));
     vec::push[tstring::TString](ref args, tstring::fromCString("-c"));
     vec::push[tstring::TString](ref args, tstring::copy(ref sourceFile));
     vec::push[tstring::TString](ref args, tstring::fromCString("-o"));
-    vec::push[tstring::TString](ref args, tstring::copy(objectPath));
+    vec::push[tstring::TString](ref args, tstring::copy(ref objectFile));
 
-    if runCommand("cc", ref args) != 0 {
-        io::print("tclay: cc no pudo compilar %s\n", tstring::toCString(ref sourceFile));
+    if runCommand("clang", ref args) != 0 {
+        io::print("tclay: clang could not compile %s\n", tstring::toCString(ref sourceFile));
         return 1;
     }
 
@@ -98,53 +121,83 @@ fn compileUnit(
 }
 
 fn main() s32 @public {
-    var manifest : tstring::TString =
-        env::getVariableAsTString("TORIO_MANIFEST_DIR");
-    var outDir : tstring::TString =
-        env::getVariableAsTString("TORIO_OUT_DIR");
+    var manifest: tstring::TString = env::getVariableAsTString("TORIO_MANIFEST_DIR");
+    var outDir: tstring::TString = env::getVariableAsTString("TORIO_OUT_DIR");
 
     if tstring::isEmpty(ref manifest) || tstring::isEmpty(ref outDir) {
-        io::println("tclay: faltan TORIO_MANIFEST_DIR o TORIO_OUT_DIR en el entorno");
+        io::println("tclay: TORIO_MANIFEST_DIR or TORIO_OUT_DIR is missing");
         return 1;
     }
 
-    var nativeDir : tstring::TString =
-        joinPath(ref manifest, "native");
-    var clayObject : tstring::TString =
-        joinPath(ref outDir, "clay.o");
-    var bridgeObject : tstring::TString =
-        joinPath(ref outDir, "tclay_bridge.o");
-    var libFile : tstring::TString =
-        joinPath(ref outDir, "libtclay.a");
+    if !clangAvailable() {
+        io::println("tclay: Clang is required to build the native library.");
+        io::println("Install the latest LLVM/Clang release and add clang to PATH:");
+        io::println("https://github.com/llvm/llvm-project/releases/latest");
 
-    var mkdirArgs : vec::Vector[tstring::TString] =
-        vec::newVector[tstring::TString]();
-    vec::push[tstring::TString](ref mkdirArgs, tstring::fromCString("-p"));
-    vec::push[tstring::TString](ref mkdirArgs, tstring::copy(ref outDir));
-    if runCommand("mkdir", ref mkdirArgs) != 0 {
-        io::println("tclay: mkdir no pudo crear el directorio de objetos");
         return 1;
     }
 
-    if compileUnit(ref nativeDir, ref nativeDir, "clay.c", ref clayObject) != 0 {
+    var clayObject: tstring::TString = tstring::copy(ref outDir);
+    tstring::appendCString(ref clayObject, "/");
+    tstring::appendCString(ref clayObject, "clay.o");
+    var bridgeObject: tstring::TString = tstring::copy(ref outDir);
+    tstring::appendCString(ref bridgeObject, "/");
+    tstring::appendCString(ref bridgeObject, "tclay_bridge.o");
+    var backendObject: tstring::TString = tstring::copy(ref outDir);
+    tstring::appendCString(ref backendObject, "/");
+    tstring::appendCString(ref backendObject, "tclay_backend.o");
+
+    if compileUnit(ref manifest, "clay.c", ref clayObject) != 0 {
         return 1;
     }
-    if compileUnit(ref nativeDir, ref nativeDir, "tclay_bridge.c", ref bridgeObject) != 0 {
+    if compileUnit(ref manifest, "tclay_bridge.c", ref bridgeObject) != 0 {
+        return 1;
+    }
+    if compileUnit(ref manifest, "tclay_backend.c", ref backendObject) != 0 {
         return 1;
     }
 
-    var arArgs : vec::Vector[tstring::TString] =
-        vec::newVector[tstring::TString]();
-    vec::push[tstring::TString](ref arArgs, tstring::fromCString("rcs"));
-    vec::push[tstring::TString](ref arArgs, tstring::copy(ref libFile));
-    vec::push[tstring::TString](ref arArgs, tstring::copy(ref clayObject));
-    vec::push[tstring::TString](ref arArgs, tstring::copy(ref bridgeObject));
+    @if(isWindows()) {
+        var libFile: tstring::TString = tstring::copy(ref outDir);
+        tstring::appendCString(ref libFile, "/");
+        tstring::appendCString(ref libFile, "tclay.lib");
+        var outputOption: tstring::TString = tstring::fromCString("/OUT:");
+        tstring::appendCString(ref outputOption, tstring::toCString(ref libFile));
+        var args: vec::Vector[tstring::TString] = vec::newVector[tstring::TString]();
 
-    if runCommand("ar", ref arArgs) != 0 {
-        io::println("tclay: ar no pudo crear libtclay.a");
-        return 1;
+        vec::push[tstring::TString](ref args, tstring::fromCString("/nologo"));
+        vec::push[tstring::TString](ref args, tstring::copy(ref outputOption));
+        vec::push[tstring::TString](ref args, tstring::copy(ref clayObject));
+        vec::push[tstring::TString](ref args, tstring::copy(ref bridgeObject));
+        vec::push[tstring::TString](ref args, tstring::copy(ref backendObject));
+
+        if runCommand("llvm-lib", ref args) != 0 {
+            io::println("tclay: llvm-lib could not create tclay.lib");
+            io::println("Install the LLVM/Clang toolchain and add llvm-lib to PATH:");
+            io::println("https://github.com/llvm/llvm-project/releases/latest");
+            return 1;
+        }
+
+        io::print("torio:cc-arg=%s\n", tstring::toCString(ref libFile));
+    } @else {
+        var libFile: tstring::TString = tstring::copy(ref outDir);
+        tstring::appendCString(ref libFile, "/");
+        tstring::appendCString(ref libFile, "libtclay.a");
+        var args: vec::Vector[tstring::TString] = vec::newVector[tstring::TString]();
+
+        vec::push[tstring::TString](ref args, tstring::fromCString("rcs"));
+        vec::push[tstring::TString](ref args, tstring::copy(ref libFile));
+        vec::push[tstring::TString](ref args, tstring::copy(ref clayObject));
+        vec::push[tstring::TString](ref args, tstring::copy(ref bridgeObject));
+        vec::push[tstring::TString](ref args, tstring::copy(ref backendObject));
+
+        if runCommand("ar", ref args) != 0 {
+            io::println("tclay: ar could not create libtclay.a");
+            return 1;
+        }
+
+        io::print("torio:cc-arg=%s\n", tstring::toCString(ref libFile));
     }
 
-    io::print("torio:cc-arg=%s\n", tstring::toCString(ref libFile));
     return 0;
 }

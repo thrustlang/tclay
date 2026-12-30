@@ -1,0 +1,36 @@
+/*
+ * MIT License
+ *
+ * Copyright (c) 2026 Stevens Benavides
+ */
+
+directive "--disable-warnings=W0020";
+directive "--disable-warnings=W0037";
+directive "--disable-warnings=W0038";
+
+import "../lib/tclay.thrust" as clay;
+
+fn main() s32 @public {
+    var rawHandle: ptr = clay::backend::backendCreate(800, 600);
+    if rawHandle != nullptr {
+        return 1;
+    }
+    if !clay::backend::backendShouldClose(rawHandle) {
+        return 2;
+    }
+
+    var backend: clay::Backend = clay::createBackend(800, 600);
+    if clay::isBackendValid(backend) {
+        return 3;
+    }
+    if !clay::backendShouldClose(backend) {
+        return 4;
+    }
+
+    var commands: clay::RenderCommands = clay::newRenderCommands();
+    clay::drawBackendCommands(backend, commands);
+    clay::endBackendFrame(backend);
+    clay::presentBackendFrame(backend, commands);
+    clay::destroyBackend(backend);
+    return 0;
+}

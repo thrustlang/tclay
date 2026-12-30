@@ -2,8 +2,6 @@
 
 Thrust bindings for Clay (immediate-mode UI layout).
 
-tclay exposes the complete Clay v0.14 public API with Thrust names and `@unsafe` value types, while keeping all layout logic in the vendored Clay implementation.
-
 ## Layout
 
 ```text
@@ -120,6 +118,10 @@ The complete runnable example is in `examples/minimal/main.thrust`.
 tclay is designed to be used with ARC enabled (`-safe -mode unstable`) without ARC rejecting or rewriting anything.
 
 - Every tclay struct is `@unsafe`, so ARC treats it as unmanaged and never changes its layout or inserts box, retain, release, drop, or copy-constructor operations.
+
+## Backends
+
+Clay computes layout and emits render commands. A renderer backend draws those commands, and the native tclay library uses Clang on Unix and Windows. tclay includes the backend contract and handle API (`clay::Backend`, `createBackend`, `backendShouldClose`, `drawBackendCommands`, `presentBackendFrame`, `destroyBackend`). See [docs/BACKENDS.md](docs/BACKENDS.md) for Clang setup, platform builds, backend implementation, and renderer options such as SDL2, Cairo, raylib, GDI, and Direct2D.
 
 ## Testing
 
