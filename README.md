@@ -38,7 +38,7 @@ torio:cc-arg=<absolute path>/libtclay.a
 
 ## Installation 
 
-You just need to use the following command:
+You just need to use the following command inside of your project root:
 
 ```console
 torio add https://github.com/thrustlang/tclay --version 0.1.0
