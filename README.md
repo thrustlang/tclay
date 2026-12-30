@@ -34,8 +34,16 @@ import "../thirdparty/tclay/lib/tclay.thrust" as clay;
 
 `torio build` and `torio test` execute `build.thrust` automatically. The script compiles `native/clay.c` and `native/tclay_bridge.c` into `<TORIO_OUT_DIR>/libtclay.a` and emits:
 
-```text
+```console
 torio:cc-arg=<absolute path>/libtclay.a
+```
+
+## Installation 
+
+You just need to use the following command:
+
+```console
+torio add https://github.com/thrustlang/tclay --version 0.1.0
 ```
 
 ## Minimal example
